@@ -38,3 +38,8 @@ Ruff, strict Mypy, migration roundtrip/model check and a built-image worker/scan
 smoke. Fresh read-only adversarial/security review precedes scoped commit/push.
 
 No live traffic, production data changes, unrelated refactors or new dependencies.
+
+## Operator Reconciliation (Implemented, Unit-Verified 2026-12-05)
+
+- **WebHook Manager** (`013d882`, `scripts/reconcile_deliveries.py`, `specs/delivery-reconciliation.md`): read-only listing of stale `DELIVERING` claims by default; explicit single-delivery dry-run / `--apply` transitions (`failed`, `succeeded`, or `requeue` with mandatory `--confirm-external-duplicate-risk`) under `SELECT ... FOR UPDATE`. Verified with 33 unit tests, Ruff, and strict Mypy; live PostgreSQL run pending Docker startup.
+- **AgentHub** (`5bfe02f`, `scripts/reconcile_documents.py`, `specs/document-reconciliation.md`): read-only inspection of orphan upload files and stuck `pending` documents by default; explicit `--prune-orphans --apply` and `--requeue-pending --apply` (`FOR UPDATE SKIP LOCKED`) with strict `upload_dir` containment and bounded batches. Verified with 18 tests (11 new), Ruff, and Mypy; live PostgreSQL/Celery run pending Docker startup.
