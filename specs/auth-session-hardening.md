@@ -155,7 +155,10 @@ historical audit rows.
 
 ## Residuals
 
-- No email verification or explicit OAuth linking flow yet.
+- **Email verification and explicit OAuth linking — implemented and unit-verified (2026-12-05, AuthFortress `c64d82e`)**:
+  - Forward Alembic migration `006_email_verification` adds `users.email_verified`, `users.email_verified_at`, and hashed single-use `email_verification_tokens` (pluggable `EmailVerificationSender`, `POST /api/v1/auth/verify-email/request`, `POST /api/v1/auth/verify-email/confirm`, opt-in `REQUIRE_EMAIL_VERIFICATION=false` by default, reset on email change).
+  - Explicit authenticated OAuth linking (`POST /api/v1/oauth/{provider}/link/start`, link callback with atomic `getdel` and under-lock session re-check, `DELETE /api/v1/oauth/{provider}/link` with last-auth-method lockout guard) preserves the `409` anti-pre-hijack guard on unauthenticated OAuth login.
+  - Verified with 44 AuthFortress unit tests (`pytest --noconftest`), Ruff, Mypy (44 files), and offline Alembic upgrade/downgrade SQL. Live PostgreSQL/Redis integration run and rollout remain pending Docker Desktop startup.
 - OAuth-only accounts cannot enrol 2FA until a separate OAuth re-authentication
   flow exists.
 - Historical authentication audit rows still contain the submitted address or the
