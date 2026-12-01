@@ -350,11 +350,13 @@ Current state, explicitly **not** compliant:
 
 | Receiver | Current identity | Duplicate POST effect | Status |
 | --- | --- | --- | --- |
-| EventPipe | Ingest generates a new storage UUID per request (`producer.new_event_id()`); `processed_events.event_id` is unique only on that generated value | Two rows, two S3 objects | **Not implemented** |
-| PipeWatch | `LogEntryCreate.to_record()` generates `uuid4()` per request; ClickHouse is `MergeTree` with no unique constraint | Two rows | **Not implemented** |
+| EventPipe | `metadata.relay_event_id` (or a UUID `payload.event_id`) → deterministic UUIDv5 storage id | One row, one object, same response id | **Implemented** (`specs/observability-idempotency.md`) |
+| PipeWatch | Client `log_id` → `ReplacingMergeTree` ordered by `(tenant_id, log_id)` | One row; conflicting content dropped at flush | **Implemented** (`specs/observability-idempotency.md`) |
 | Relay | SQLite `relay_deliveries(event_id, sink)` primary key; accepted/unknown rows are never resent | Normal relay repeat adds no row | **Implemented** (producer-side only) |
 
-Until the receiver gap is closed, the following rules apply:
+Both receivers now implement this; the design and acceptance steps are in
+`specs/observability-idempotency.md`. Until that acceptance run is recorded, the
+following rules still apply:
 
 - normal relay repeats are safe; manual re-POSTs and ambiguous ClickHouse writes
   can duplicate rows;
@@ -364,8 +366,9 @@ Until the receiver gap is closed, the following rules apply:
   content; keep that behaviour;
 - no exactly-once claim is allowed anywhere in the root runbook.
 
-Closing this gap is a Stage 3 gate. It requires sibling-repository changes and
-separate acceptance; this document does not authorize them.
+Closing this gap was a Stage 3 gate. It required sibling-repository changes and
+separate acceptance; both are implemented, and the live acceptance run remains
+outstanding. See `specs/observability-idempotency.md`.
 
 ### 3.6 Validation and size limits
 
@@ -940,7 +943,8 @@ documented failure, not a false pass.
 # 1. Consumer idempotency: post the same envelope event_id twice.
 #    EventPipe: select count(*) ... where payload->>'event_id' = '<event_id>' is 1.
 #    PipeWatch: /api/v1/logs?trace_id=<event_id> total is 1.
-#    Current expected failure: 2 in both.
+#    Implemented in both receivers (specs/observability-idempotency.md); the live
+#    acceptance run against the root stack is still outstanding.
 
 # 2. Relay rejected/retry: stop EventPipe ingest, run one sweep.
 #    Verified live on 2026-12-01: state=rejected with next_attempt_at, exit 1;

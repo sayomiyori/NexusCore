@@ -433,6 +433,7 @@ class Relay:
                         "service": "nexuscore", "level": "error" if any(
                             event["payload"].get(key) in {"failed", "unknown"} for key in ("state", "webhook_status")) else "info",
                         "message": event["event_type"], "trace_id": identifier, "metadata": event,
+                        "log_id": identifier,
                     })
                     if receipt != {"status": "accepted", "count": 1} or type(receipt["count"]) is not int:
                         raise ValueError("Invalid receipt")
