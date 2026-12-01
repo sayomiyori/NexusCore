@@ -25,6 +25,10 @@ else:
     from local_files import new_descriptor
 
 MAX_BODY = 256 * 1024
+# EventPipe answers 503 only after its 5 s producer timeout. A client deadline at or below
+# that turns every definite rejection into an ambiguous timeout, so outlast the receiver.
+RECEIVER_PRODUCER_TIMEOUT_SECONDS = 5
+REQUEST_TIMEOUT_SECONDS = 15
 SINKS = ("eventpipe", "pipewatch")
 EVENT_TYPE = "ai.job.observed"
 SOURCE_TYPES = {"agent": EVENT_TYPE, "auth": "auth.tenant.observed", "webhook": "webhook.bot.observed"}
@@ -497,7 +501,8 @@ def main(argv=None):
             raise ValueError("Invalid bearer")
         binding = json.dumps({"version": 1, "origins": origins, "tenant": str(tenant_id), "bot": str(bot_id)}, sort_keys=True)
         with closing(open_state(args.state, binding, read_only=args.reconcile)) as db, httpx.Client(
-                timeout=httpx.Timeout(5, connect=2), trust_env=False, follow_redirects=False) as client:
+                timeout=httpx.Timeout(REQUEST_TIMEOUT_SECONDS, connect=2), trust_env=False,
+                follow_redirects=False) as client:
             relay = Relay(db, client, origins, tenant_id, bot_id, token)
             if args.reconcile:
                 origins["eventpipe_query"] = query_origin

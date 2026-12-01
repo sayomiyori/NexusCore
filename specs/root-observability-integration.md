@@ -496,7 +496,10 @@ Rules:
   or a timeout as `rejected`.
 - Retry schedule for `rejected`: base 5 s, factor 2, cap 300 s, jitter ±20 %,
   maximum 8 attempts. Store `next_attempt_at`; a sweep sends only rows whose
-  time has arrived. After the limit, `dead_letter` and a nonzero exit.
+  time has arrived. After the limit, `dead_letter` and a nonzero exit. The client
+  deadline must outlast the receiver's producer timeout (EventPipe answers its
+  503 only after about 5 s), otherwise every definite rejection degrades into an
+  ambiguous timeout.
 - `dead_letter` rows are listed by the read-only operator command
   `relay_observability.py --dead-letters --state <state.sqlite>` (no origins and
   no bearer required), never replayed automatically. Replay is a separate,
@@ -674,7 +677,7 @@ Exit gate:
 
 | Item | Status | Why |
 | --- | --- | --- |
-| Relay `rejected` state and bounded retry/backoff | **Implemented + Verified (unit)** | 206 root tests, including 8 retry cases; `rejected` only for definite non-acceptance; `--dead-letters` read-only. Live recovery still needs a running stack |
+| Relay `rejected` state and bounded retry/backoff | **Implemented + Verified (unit + live)** | 207 root tests plus a live outage/recovery run on 2026-12-01; `rejected` only for definite non-acceptance, one resend after recovery, `dead_letter` at 8 attempts, `--dead-letters` read-only |
 | Consumer idempotency `(tenant_id, event_id)` in EventPipe and PipeWatch | **Blocked** | Needs sibling contracts, schema/API changes and separate acceptance |
 | Machine-to-machine tenant credential for the relay | **Blocked** | AuthFortress currently authorizes only bearer JWTs for `tenant.manage`; no service principal exists |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
@@ -704,8 +707,8 @@ At the time of writing, the documentation-only change is checked by:
 & D:\Programming\NexusCore\.venv\tooling-checks\Scripts\python.exe -m compileall -q scripts tests
 ```
 
-Observed on this branch: **206 tests OK**, Ruff **All checks passed**. Record the
-new exact count after any test change; do not copy 206 into later evidence.
+Observed on this branch: **207 tests OK**, Ruff **All checks passed**. Record the
+new exact count after any test change; do not copy 207 into later evidence.
 
 ### 8.2 Stage 1 — EventPipe root profile
 
@@ -940,11 +943,10 @@ documented failure, not a false pass.
 #    Current expected failure: 2 in both.
 
 # 2. Relay rejected/retry: stop EventPipe ingest, run one sweep.
-#    Implemented: state=rejected with next_attempt_at, exit 1; after recovery and a
-#    due next_attempt_at the relay sends once and stores one row. Attempt limit 8
-#    moves the row to dead_letter. Ambiguous outcomes (timeout, 502, PipeWatch 503)
-#    stay unknown and are never retried. Covered by test_verify_observability_retry.py;
-#    a live outage/recovery run is still outstanding.
+#    Verified live on 2026-12-01: state=rejected with next_attempt_at, exit 1;
+#    after recovery one send stored exactly one row; 8 rejections move the row to
+#    dead_letter; ambiguous outcomes (timeout, 502, PipeWatch 503) stay unknown and
+#    are never retried. Evidence: docs/root-observability-stage3-relay-retry-2026-12-01.md.
 
 # 3. Retention: insert one old and one current synthetic row, run the cleanup
 #    dry run. Target: exactly the old row is selected; no cross-tenant delete.
