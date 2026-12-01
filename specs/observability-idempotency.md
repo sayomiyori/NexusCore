@@ -1,7 +1,7 @@
-# Consumer idempotency for the observability sinks
+﻿# Consumer idempotency for the observability sinks
 
-Status: **implemented in both sinks; live acceptance pending.** This document
-closes the Stage 3 gate in `root-observability-integration.md` §3.5 and §8.4
+Status: **accepted** (live run 2026-12-01, evidence in docs/observability-idempotency-acceptance-2026-12-01.md). This document
+closes the Stage 3 gate in `root-observability-integration.md` В§3.5 and В§8.4
 item 1.
 
 ## Contract
@@ -49,7 +49,7 @@ Consequences:
 | Duplicate POST | Same `event_id` in the response, same status `200` |
 | Rows | One row (`ON CONFLICT DO NOTHING`), `raw_sha256` equal |
 | S3 object | Same key `<date>/<sha256>/<id>.json`, overwritten with identical bytes |
-| Different content, same key | `ValueError("event identity conflict")` → DLQ + `failed_events`, no overwrite |
+| Different content, same key | `ValueError("event identity conflict")` в†’ DLQ + `failed_events`, no overwrite |
 | Different tenants, same canonical id | Different storage ids, no cross-tenant collapse |
 
 Acceptance:
