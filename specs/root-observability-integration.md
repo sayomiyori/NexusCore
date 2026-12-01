@@ -1,4 +1,4 @@
-# Root observability integration: EventPipe and PipeWatch
+﻿# Root observability integration: EventPipe and PipeWatch
 
 Status: proposal for review, 2026-11-11. Documentation only: no code, migration,
 Compose or runtime change is part of this file.
@@ -12,12 +12,12 @@ their own evidence before any runtime change.
 
 ## Status vocabulary
 
-- **Implemented** — the behaviour exists in a repository. It is not automatically
+- **Implemented** вЂ” the behaviour exists in a repository. It is not automatically
   active in the root stack.
-- **Verified** — implemented and covered by the recorded isolated acceptance
+- **Verified** вЂ” implemented and covered by the recorded isolated acceptance
   named in this document. This is not root or production verification.
-- **Planned** — agreed design, no implementation in the target repository yet.
-- **Blocked** — cannot be completed without a missing credential, contract or
+- **Planned** вЂ” agreed design, no implementation in the target repository yet.
+- **Blocked** вЂ” cannot be completed without a missing credential, contract or
   decision. Do not present a blocked item as ready.
 
 Summary:
@@ -41,8 +41,8 @@ Summary:
 | Root metadata relay (`scripts/relay_observability.py`) | **Implemented + Verified in isolation**, opt-in operator CLI | [observability-flow.md](observability-flow.md), [docs/observability-flow.md](../docs/observability-flow.md) |
 | Root Compose with EventPipe/PipeWatch | **Not implemented**. The root starts AuthFortress, WebHook Manager, AgentHub, PostgreSQL and Redis only | [docker-compose.yml](../docker-compose.yml), [README.md](../README.md) |
 | Dashboard Overview/Events reads EventPipe/PipeWatch | **Implemented + Verified in isolation** as a separate read-only package; not this change | [dashboard-overview.md](dashboard-overview.md), [dashboard-events.md](dashboard-events.md) |
-| Consumer-side idempotency in EventPipe/PipeWatch | **Not implemented at baseline; implemented later** | See §3.5 |
-| Machine-to-machine tenant credential for the relay | **Blocked at baseline; implemented later** | See §10 |
+| Consumer-side idempotency in EventPipe/PipeWatch | **Not implemented at baseline; implemented later** | See В§3.5 |
+| Machine-to-machine tenant credential for the relay | **Blocked at baseline; implemented later** | See В§10 |
 | Root activation of EventPipe/PipeWatch/relay | **Planned** | This document |
 
 The root Compose file does not start EventPipe or PipeWatch, and the relay itself is
@@ -105,14 +105,14 @@ This is a local single-broker demo, not an HA topology.
   containerised in this specification. It connects to the root through the
   published loopback ports. Containerising it is a Stage 3 item because the
   current origin validator accepts only numeric IPv4 origins, not Compose DNS
-  names (see §10).
+  names (see В§10).
 - EventPipe/PipeWatch Prometheus and Grafana services remain in their sibling
   Compose files. The root does not add Prometheus, Grafana or Alertmanager.
 - The dashboard stays a separate Next.js package. It reads the same tenant-scoped
   APIs and is not changed here.
 - AuthFortress, WebHook Manager and AgentHub keep their current code and output
   contracts. No new producer is embedded into them.
-- Raw container stdout/stderr collection is not added. See §10.
+- Raw container stdout/stderr collection is not added. See В§10.
 
 ### 2.3 Infrastructure isolation decision
 
@@ -155,7 +155,7 @@ New named volumes, never reused from the base stack:
 - `nexus_kafka_data`
 - `nexus_pipewatch_clickhouse_data`
 - `nexus_pipewatch_redis_data`
-- `nexus_relay_state` — only if the relay is later containerised; Stage 2 keeps
+- `nexus_relay_state` вЂ” only if the relay is later containerised; Stage 2 keeps
   its SQLite file under the operator's chosen host path.
 
 No acceptance step deletes these volumes. A failed run is stopped and retained
@@ -190,7 +190,7 @@ overridable to a standalone mode in the root.
 ### 3.1 Envelope
 
 The logical envelope is the same for both sinks and for every event type. The
-channel-specific wrapping is defined in §3.4; the envelope itself is not changed
+channel-specific wrapping is defined in В§3.4; the envelope itself is not changed
 by the receiver.
 
 | Field | Type | Required | Rule |
@@ -246,9 +246,9 @@ names, request bodies, free-form exception text, IP addresses, email addresses.
 
 `occurred_at` semantics:
 
-- `ai.job.observed` — the job's `updated_at` from AgentHub.
-- `webhook.bot.observed` — the bot's `updated_at` from WebHook.
-- `auth.tenant.observed` — the first local observation time. The tenant creation
+- `ai.job.observed` вЂ” the job's `updated_at` from AgentHub.
+- `webhook.bot.observed` вЂ” the bot's `updated_at` from WebHook.
+- `auth.tenant.observed` вЂ” the first local observation time. The tenant creation
   time stays in `payload.tenant_created_at`; it is not used as event time.
 
 ### 3.3 Identity and deterministic event ID
@@ -351,8 +351,8 @@ Current state, explicitly **not** compliant:
 
 | Receiver | Current identity | Duplicate POST effect | Status |
 | --- | --- | --- | --- |
-| EventPipe | `metadata.relay_event_id` (or a UUID `payload.event_id`) → deterministic UUIDv5 storage id | One row, one object, same response id | **Implemented** (`specs/observability-idempotency.md`) |
-| PipeWatch | Client `log_id` → `ReplacingMergeTree` ordered by `(tenant_id, log_id)` | One row; conflicting content dropped at flush | **Implemented** (`specs/observability-idempotency.md`) |
+| EventPipe | `metadata.relay_event_id` (or a UUID `payload.event_id`) в†’ deterministic UUIDv5 storage id | One row, one object, same response id | **Implemented** (`specs/observability-idempotency.md`) |
+| PipeWatch | Client `log_id` в†’ `ReplacingMergeTree` ordered by `(tenant_id, log_id)` | One row; conflicting content dropped at flush | **Implemented** (`specs/observability-idempotency.md`) |
 | Relay | SQLite `relay_deliveries(event_id, sink)` primary key; accepted/unknown rows are never resent | Normal relay repeat adds no row | **Implemented** (producer-side only) |
 
 Both receivers now implement this; the design and acceptance steps are in
@@ -498,7 +498,7 @@ Rules:
   "not accepted" by the receiver contract. EventPipe's 503 on Kafka failure and
   PipeWatch's 429 on full backlog qualify. The relay must not treat a proxy 502
   or a timeout as `rejected`.
-- Retry schedule for `rejected`: base 5 s, factor 2, cap 300 s, jitter ±20 %,
+- Retry schedule for `rejected`: base 5 s, factor 2, cap 300 s, jitter В±20 %,
   maximum 8 attempts. Store `next_attempt_at`; a sweep sends only rows whose
   time has arrived. After the limit, `dead_letter` and a nonzero exit. The client
   deadline must outlast the receiver's producer timeout (EventPipe answers its
@@ -546,7 +546,7 @@ extend an old event's life indefinitely.
 | PipeWatch alert history | Latest 500 per tenant | Keep | Redis list/hash bound | Implemented |
 | PipeWatch live streams | `maxlen=100_000` per stream | Keep | Redis `XADD MAXLEN` | Implemented |
 | Relay SQLite | No automatic deletion | Manual archive after all deliveries are accepted, 90 days | Operator procedure below | Documented |
-| Root container logs | 10 MiB × 3 files | Keep; not analytics | Compose `json-file` defaults | Implemented |
+| Root container logs | 10 MiB Г— 3 files | Keep; not analytics | Compose `json-file` defaults | Implemented |
 
 The cleanup command is opt-in: it prints a JSON report and deletes nothing unless
 `--apply` is passed, and it always deletes in bounded batches. Run it daily from
@@ -619,7 +619,7 @@ Three stages maximum. Each stage is separately approved, implemented, verified
 and reported. A later stage does not start because an earlier stage "looks
 fine"; it starts after the earlier acceptance evidence is recorded.
 
-### Stage 1 — EventPipe in the root Compose (`observability-events`)
+### Stage 1 вЂ” EventPipe in the root Compose (`observability-events`)
 
 **Status: Planned for the root; EventPipe internals Implemented + Verified in
 isolation in the sibling repository.**
@@ -647,7 +647,7 @@ Exit gate:
 - a malformed event reaches the DLQ with a sanitized diagnostic;
 - existing root containers, volumes and data are unchanged.
 
-### Stage 2 — PipeWatch in the root Compose and first relay activation
+### Stage 2 вЂ” PipeWatch in the root Compose and first relay activation
 (`observability-logs`)
 
 **Status: Planned for the root; PipeWatch and relay internals Implemented +
@@ -687,7 +687,7 @@ Exit gate:
   within the configured bound;
 - no real Telegram, LLM or provider call occurs; original root data is unchanged.
 
-### Stage 3 — Unattended and correctness hardening
+### Stage 3 вЂ” Unattended and correctness hardening
 
 **Status: mixed; see the table.**
 
@@ -695,7 +695,7 @@ Exit gate:
 | --- | --- | --- |
 | Relay `rejected` state and bounded retry/backoff | **Implemented + Verified (unit + live)** | 207 root tests plus a live outage/recovery run on 2026-12-01; `rejected` only for definite non-acceptance, one resend after recovery, `dead_letter` at 8 attempts, `--dead-letters` read-only |
 | Consumer idempotency `(tenant_id, event_id)` in EventPipe and PipeWatch | **Implemented + Verified (live)** | EventPipe UUIDv5 storage id, PipeWatch `log_id` + ReplacingMergeTree; live run 2026-12-01, one row per sink |
-| Machine-to-machine tenant credential for the relay | **Implemented + Verified (unit)** | AuthFortress service accounts: client credentials → short-lived `type: service` token, tenant- and permission-scoped, revocation re-checked per request; relay uses `NEXUS_SERVICE_CLIENT_ID`/`NEXUS_SERVICE_CLIENT_SECRET` |
+| Machine-to-machine tenant credential for the relay | **Implemented + Verified (unit + live)** | AuthFortress service accounts: client credentials, short-lived `type: service` token, tenant- and permission-scoped, revocation re-checked per request; relay uses `NEXUS_SERVICE_CLIENT_ID`/`NEXUS_SERVICE_CLIENT_SECRET`. Live run 2026-12-02: docs/machine-credentials-acceptance-2026-12-02.md |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
 | Retention cleanup jobs and dry-run evidence | **Implemented + Verified (unit)** | `scripts/retention_cleanup.py` and Kafka topic retention; live S3 prune still pending |
 | PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; `Retry-After` remains open |
@@ -726,7 +726,7 @@ At the time of writing, the documentation-only change is checked by:
 Observed on this branch: **207 tests OK**, Ruff **All checks passed**. Record the
 new exact count after any test change; do not copy 207 into later evidence.
 
-### 8.2 Stage 1 — EventPipe root profile
+### 8.2 Stage 1 вЂ” EventPipe root profile
 
 ```powershell
 $env:EVENTPIPE_DB_PASSWORD = '<events database password>'
@@ -836,7 +836,7 @@ events because EventPipe generates its own storage ID. Record the duplicate coun
 as evidence, do not call it idempotent. The Stage 3 gate is one row per
 `(tenant_id, envelope.event_id)`.
 
-### 8.3 Stage 2 — PipeWatch root profile and relay
+### 8.3 Stage 2 вЂ” PipeWatch root profile and relay
 
 ```powershell
 $env:PIPEWATCH_CLICKHOUSE_PASSWORD = '<clickhouse password>'
@@ -947,7 +947,7 @@ Alert cooldown:
 # no Telegram call is made in platform mode.
 ```
 
-### 8.4 Stage 3 — gates that must fail on the current tree
+### 8.4 Stage 3 вЂ” gates that must fail on the current tree
 
 These are target checks. Running them before implementation must produce the
 documented failure, not a false pass.
@@ -982,7 +982,7 @@ documented failure, not a false pass.
 
 - No raw application stdout/stderr shipping, no Docker socket mount, no Vector,
   Fluent Bit, Filebeat or similar agent.
-- No new event types beyond the three in §3.2. No message/answer content, prompt
+- No new event types beyond the three in В§3.2. No message/answer content, prompt
   text, auth audit, login history, billing, token cost or Telegram identity.
 - No changes to AuthFortress, WebHook Manager or AgentHub code, schemas or data.
   No producer is embedded into them.
@@ -993,7 +993,7 @@ documented failure, not a false pass.
 - No exactly-once guarantee. The supported guarantee is at-least-once with
   relay-side no-resend and read-time deduplication.
 - No automatic replay of `unknown`, DLQ or dead letters.
-- No automatic retention deletion in this document; §5.4 is policy only.
+- No automatic retention deletion in this document; В§5.4 is policy only.
 - No production TLS, reverse proxy, VPS, public ingress or off-host backup.
 - No HA, multi-broker Kafka, ClickHouse cluster, Redis Sentinel or load
   certification. Single instances are a local demo boundary.
@@ -1022,7 +1022,7 @@ documented failure, not a false pass.
    fields must be additive: legacy/standalone requests keep the current
    server-generated IDs and behavior; existing clients are not required to send
    the logical event ID.
-4. **Retention values (Decision required).** The 7/14/30-day values in §5.4 are
+4. **Retention values (Decision required).** The 7/14/30-day values in В§5.4 are
    proposals. Data deletion needs approval, a dry-run and a restore story.
 5. **PipeWatch payload scope (Decision required).** This document limits
    PipeWatch to relay envelopes (`service=nexuscore`). Collecting real
@@ -1030,7 +1030,7 @@ documented failure, not a false pass.
    it is not safe to infer tenant from container names or log text.
 6. **Alert notification channel (Decision required).** The root keeps
    notifications disabled. If a webhook or Telegram channel is enabled later,
-   it needs a tenant-owned credential and the storm cap from §6.3 first.
+   it needs a tenant-owned credential and the storm cap from В§6.3 first.
 7. **PipeWatch Redis authentication (Blocked for production).** The current
    PipeWatch configuration has no Redis password setting. The local root profile
    keeps `pipewatch_redis` on an internal network with no published port. A
