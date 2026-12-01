@@ -41,8 +41,8 @@ Summary:
 | Root metadata relay (`scripts/relay_observability.py`) | **Implemented + Verified in isolation**, opt-in operator CLI | [observability-flow.md](observability-flow.md), [docs/observability-flow.md](../docs/observability-flow.md) |
 | Root Compose with EventPipe/PipeWatch | **Not implemented**. The root starts AuthFortress, WebHook Manager, AgentHub, PostgreSQL and Redis only | [docker-compose.yml](../docker-compose.yml), [README.md](../README.md) |
 | Dashboard Overview/Events reads EventPipe/PipeWatch | **Implemented + Verified in isolation** as a separate read-only package; not this change | [dashboard-overview.md](dashboard-overview.md), [dashboard-events.md](dashboard-events.md) |
-| Consumer-side idempotency in EventPipe/PipeWatch | **Not implemented** | See §3.5 |
-| Machine-to-machine tenant credential for the relay | **Blocked** | See §10 |
+| Consumer-side idempotency in EventPipe/PipeWatch | **Not implemented at baseline; implemented later** | See §3.5 |
+| Machine-to-machine tenant credential for the relay | **Blocked at baseline; implemented later** | See §10 |
 | Root activation of EventPipe/PipeWatch/relay | **Planned** | This document |
 
 The root Compose file does not start EventPipe or PipeWatch, and the relay itself is
@@ -171,6 +171,7 @@ for inspection, following the existing repository practice.
 | `SEAWEEDFS_ACCESS_KEY`, `SEAWEEDFS_SECRET_KEY` | SeaweedFS and EventPipe S3 clients | Required; internal-only credentials; not the root PostgreSQL/Redis passwords |
 | `PIPEWATCH_CLICKHOUSE_PASSWORD` | `pipewatch_clickhouse`, `pipewatch` | Required for the logs profile; never printed |
 | `NEXUS_EVENTS_TOKEN` | Host relay | Existing placeholder; short-lived owner JWT; process environment only |
+| `NEXUS_SERVICE_CLIENT_ID`, `NEXUS_SERVICE_CLIENT_SECRET` | Host relay | Optional machine credentials; the relay exchanges them for a short-lived `type: service` token. When both are set they replace `NEXUS_EVENTS_TOKEN` and `--auth-origin` becomes required |
 | `PLATFORM_READ_ENABLED` | AgentHub AI source | Existing flag; `true` only for the Stage 2 synthetic acceptance, otherwise keep the current value |
 | `PLATFORM_BOTS_ENABLED` | WebHook bot source | Existing flag; `true` only for the Stage 2 synthetic acceptance, otherwise keep the current value |
 
@@ -693,8 +694,8 @@ Exit gate:
 | Item | Status | Why |
 | --- | --- | --- |
 | Relay `rejected` state and bounded retry/backoff | **Implemented + Verified (unit + live)** | 207 root tests plus a live outage/recovery run on 2026-12-01; `rejected` only for definite non-acceptance, one resend after recovery, `dead_letter` at 8 attempts, `--dead-letters` read-only |
-| Consumer idempotency `(tenant_id, event_id)` in EventPipe and PipeWatch | **Blocked** | Needs sibling contracts, schema/API changes and separate acceptance |
-| Machine-to-machine tenant credential for the relay | **Blocked** | AuthFortress currently authorizes only bearer JWTs for `tenant.manage`; no service principal exists |
+| Consumer idempotency `(tenant_id, event_id)` in EventPipe and PipeWatch | **Implemented + Verified (live)** | EventPipe UUIDv5 storage id, PipeWatch `log_id` + ReplacingMergeTree; live run 2026-12-01, one row per sink |
+| Machine-to-machine tenant credential for the relay | **Implemented + Verified (unit)** | AuthFortress service accounts: client credentials → short-lived `type: service` token, tenant- and permission-scoped, revocation re-checked per request; relay uses `NEXUS_SERVICE_CLIENT_ID`/`NEXUS_SERVICE_CLIENT_SECRET` |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
 | Retention cleanup jobs and dry-run evidence | **Implemented + Verified (unit)** | `scripts/retention_cleanup.py` and Kafka topic retention; live S3 prune still pending |
 | PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; `Retry-After` remains open |

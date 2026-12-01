@@ -246,13 +246,57 @@ def saved_event(identifier, raw, tenant_id, bot_id):
     return expected
 
 
+class ServiceTokenSource:
+    """Machine credential for the relay: short-lived tokens from client credentials.
+
+    The client secret stays in the environment; only the derived token is ever sent.
+    """
+
+    def __init__(self, client, origin, client_id, secret):
+        if not client_id or not secret:
+            raise ValueError("Incomplete service credentials")
+        self.client, self.origin = client, origin
+        self.client_id, self.secret = client_id, secret
+        self._token = None
+        self._expires_at = 0.0
+
+    def token(self):
+        if self._token is not None and time.monotonic() < self._expires_at - 60:
+            return self._token
+        with self.client.stream("POST", self.origin + "/api/v1/auth/service-token",
+                                json={"client_id": self.client_id, "client_secret": self.secret},
+                                follow_redirects=False) as response:
+            if response.status_code != 200 or response.headers.get("content-encoding", "identity") != "identity":
+                raise ValueError("Service token unavailable")
+            raw = bytearray()
+            for chunk in response.iter_raw():
+                if len(raw) + len(chunk) > MAX_BODY:
+                    raise ValueError("Service token response too large")
+                raw.extend(chunk)
+        try:
+            body = json.loads(raw)
+            token = body["access_token"]
+            expires_in = int(body["expires_in"])
+        except (KeyError, TypeError, ValueError, RecursionError):
+            raise ValueError("Invalid service token response") from None
+        if not 1 <= expires_in <= 86400:
+            raise ValueError("Invalid service token lifetime")
+        if not 1 <= len(token) <= 8192 or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+            raise ValueError("Invalid service token")
+        self._token, self._expires_at = token, time.monotonic() + expires_in
+        return token
+
+
 class Relay:
     def __init__(self, db, client, origins, tenant_id, bot_id, token):
         self.db, self.client, self.origins = db, client, origins
         self.tenant_id, self.bot_id = tenant_id, bot_id
+        self.set_token(token)
+
+    def set_token(self, token):
         if not 1 <= len(token) <= 8192 or not token.isascii() or any(c.isspace() or ord(c) < 32 for c in token):
             raise ValueError("Invalid bearer")
-        self.headers = {"Authorization": "Bearer " + token, "X-Tenant-ID": str(tenant_id),
+        self.headers = {"Authorization": "Bearer " + token, "X-Tenant-ID": str(self.tenant_id),
                         "Accept-Encoding": "identity"}
 
     def request(self, method, role, path, body=None):
@@ -497,20 +541,34 @@ def main(argv=None):
             raise ValueError("Invalid reconciliation configuration")
         query_origin = origin(args.eventpipe_query_origin) if args.reconcile else None
         tenant_id, bot_id = UUID(args.tenant_id), UUID(args.bot_id)
-        token = os.environ.get("NEXUS_EVENTS_TOKEN", "")
-        if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token) or len(token) > 8192:
-            raise ValueError("Invalid bearer")
+        service_client = os.environ.get("NEXUS_SERVICE_CLIENT_ID", "")
+        service_secret = os.environ.get("NEXUS_SERVICE_CLIENT_SECRET", "")
+        human_token = os.environ.get("NEXUS_EVENTS_TOKEN", "")
+        if service_client or service_secret:
+            if not service_client or not service_secret:
+                raise ValueError("Incomplete service credentials")
+            if "auth" not in origins:
+                raise ValueError("Service credentials require --auth-origin")
+            token = ""
+        else:
+            token = human_token
+            if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token) or len(token) > 8192:
+                raise ValueError("Invalid bearer")
         binding = json.dumps({"version": 1, "origins": origins, "tenant": str(tenant_id), "bot": str(bot_id)}, sort_keys=True)
         with closing(open_state(args.state, binding, read_only=args.reconcile)) as db, httpx.Client(
                 timeout=httpx.Timeout(REQUEST_TIMEOUT_SECONDS, connect=2), trust_env=False,
                 follow_redirects=False) as client:
-            relay = Relay(db, client, origins, tenant_id, bot_id, token)
+            source = (ServiceTokenSource(client, origins["auth"], service_client, service_secret)
+                      if service_client else None)
+            relay = Relay(db, client, origins, tenant_id, bot_id, source.token() if source else token)
             if args.reconcile:
                 origins["eventpipe_query"] = query_origin
                 counts = relay.reconcile()
                 print(json.dumps(counts), flush=True)
                 return int(any(counts[key] for key in ("unresolved", "duplicates", "conflicts", "errors")))
             while True:
+                if source is not None:
+                    relay.set_token(source.token())
                 counts = relay.sweep()
                 print(json.dumps(counts), flush=True)
                 if (counts["pending"] or counts["unknown"] or counts.get("source_errors")
