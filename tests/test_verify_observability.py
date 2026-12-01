@@ -87,6 +87,8 @@ class RelayTests(unittest.TestCase):
         for role, body in self.posts:
             if role == "pipewatch":
                 self.assertEqual(body["metadata"], events[body["message"]]["payload"])
+                # The sink deduplicates by the client log id, which must be the event id.
+                self.assertEqual(body["log_id"], body["trace_id"])
         auth = events["auth.tenant.observed"]
         self.assertIsNone(auth["payload"]["bot_id"])
         self.assertNotIn("bot_id", auth["metadata"])
