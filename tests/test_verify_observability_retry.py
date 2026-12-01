@@ -90,6 +90,11 @@ class RetryTests(unittest.TestCase):
         state, attempts, scheduled, status = self.rows()["eventpipe"]
         self.assertEqual((state, attempts, scheduled, status), ("accepted", 2, None, None))
 
+    def test_client_deadline_outlasts_the_receiver_producer_timeout(self):
+        # EventPipe answers 503 only after its producer timeout; a shorter client deadline
+        # would turn every definite rejection into an ambiguous timeout.
+        self.assertGreater(relay.REQUEST_TIMEOUT_SECONDS, relay.RECEIVER_PRODUCER_TIMEOUT_SECONDS)
+
     def test_backoff_schedule_doubles_caps_and_stays_inside_jitter_bounds(self):
         for attempt in range(1, relay.MAX_ATTEMPTS + 1):
             base = min(relay.RETRY_CAP_SECONDS, relay.RETRY_BASE_SECONDS * 2 ** (attempt - 1))
