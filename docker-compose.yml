@@ -492,9 +492,15 @@ services:
       - |
         set -e
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 \
-          --topic events.raw --partitions 3 --replication-factor 1
+          --topic events.raw --partitions 3 --replication-factor 1 \
+          --config retention.ms=604800000 --config retention.bytes=10737418240
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 \
-          --topic events.dlq --partitions 1 --replication-factor 1
+          --topic events.dlq --partitions 1 --replication-factor 1 \
+          --config retention.ms=1209600000 --config retention.bytes=2147483648
+        kafka-topics --alter --bootstrap-server kafka:9092 --topic events.raw \
+          --config retention.ms=604800000 --config retention.bytes=10737418240
+        kafka-topics --alter --bootstrap-server kafka:9092 --topic events.dlq \
+          --config retention.ms=1209600000 --config retention.bytes=2147483648
     networks: [observability_events_net]
 
   eventpipe_postgres:

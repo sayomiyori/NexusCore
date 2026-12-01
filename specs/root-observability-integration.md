@@ -533,22 +533,34 @@ approval before implementation because they delete data. Retention is measured
 from ingestion/`processed_at`, not from `occurred_at`, so a late replay does not
 extend an old event's life indefinitely.
 
-| Data | Current | Proposed root value | Mechanism | Status |
+| Data | Current | Root value | Mechanism | Status |
 | --- | --- | --- | --- | --- |
-| Kafka `events.raw` | Broker default, not pinned | 168 h and 10 GiB per partition | Topic config in `kafka_init` | Planned |
-| Kafka `events.dlq` | Broker default, not pinned | 336 h and 2 GiB per partition | Topic config; no auto replay | Planned |
-| EventPipe `processed_events` | Unbounded | 30 days | Daily bounded delete by `processed_at` | Planned |
-| EventPipe `failed_events` | Unbounded | 30 days | Daily bounded delete by `failed_at` | Planned |
-| EventPipe raw S3 objects | Unbounded | 30 days | Prefix cleanup or S3 lifecycle; SeaweedFS lifecycle support must be verified | Planned |
+| Kafka `events.raw` | Broker default, not pinned | 168 h and 10 GiB per partition | Topic config in `kafka_init` | Implemented |
+| Kafka `events.dlq` | Broker default, not pinned | 336 h and 2 GiB per partition | Topic config; no auto replay | Implemented |
+| EventPipe `processed_events` | Unbounded | 30 days | `scripts/retention_cleanup.py`, bounded delete by `processed_at` | Implemented + Verified (unit) |
+| EventPipe `failed_events` | Unbounded | 30 days | Same script, by `failed_at` | Implemented + Verified (unit) |
+| EventPipe raw S3 objects | Unbounded | 30 days | Same script with `--s3`, list-and-delete by `LastModified` | Implemented; live run pending |
 | PipeWatch ClickHouse `logs` | 30 days, hardcoded TTL | Keep 30 days | `TTL toDateTime(timestamp) + INTERVAL 30 DAY` | Implemented |
 | PipeWatch Redis backlog | Bounded by 20 000 records, no time TTL | Keep count bound | `APP_QUEUE_MAXSIZE` | Implemented |
 | PipeWatch alert history | Latest 500 per tenant | Keep | Redis list/hash bound | Implemented |
 | PipeWatch live streams | `maxlen=100_000` per stream | Keep | Redis `XADD MAXLEN` | Implemented |
-| Relay SQLite | No automatic deletion | Manual archive after all deliveries are accepted, suggested 90 days | Operator procedure | Planned |
+| Relay SQLite | No automatic deletion | Manual archive after all deliveries are accepted, 90 days | Operator procedure below | Documented |
 | Root container logs | 10 MiB × 3 files | Keep; not analytics | Compose `json-file` defaults | Implemented |
 
-No cleanup command runs as part of this specification. Deletion requires a
-separate approved task with a dry-run count first.
+The cleanup command is opt-in: it prints a JSON report and deletes nothing unless
+`--apply` is passed, and it always deletes in bounded batches. Run it daily from
+an operator scheduler after reviewing a dry run:
+
+```powershell
+$py -B scripts/retention_cleanup.py --days 30            # dry run
+$py -B scripts/retention_cleanup.py --days 30 --apply    # bounded delete
+$py -B scripts/retention_cleanup.py --days 30 --apply --s3
+```
+
+Relay state archive: after every delivery row is `accepted`, move
+`relay.sqlite` to an archive path and start a fresh state file. Never delete a
+state file that still contains `pending`, `unknown`, `rejected` or `dead_letter`
+rows; those need reconciliation or an explicit dead-letter decision first.
 
 ## 6. Failure scenarios
 
@@ -684,9 +696,9 @@ Exit gate:
 | Consumer idempotency `(tenant_id, event_id)` in EventPipe and PipeWatch | **Blocked** | Needs sibling contracts, schema/API changes and separate acceptance |
 | Machine-to-machine tenant credential for the relay | **Blocked** | AuthFortress currently authorizes only bearer JWTs for `tenant.manage`; no service principal exists |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
-| Retention cleanup jobs and dry-run evidence | **Planned** | Policy values in §5.4 need approval; deletion is a separate task |
-| PipeWatch poison-batch quarantine and `Retry-After` | **Planned** | Sibling change; needs tests for 5-attempt quarantine and backlog drain |
-| Per-tenant/global alert caps | **Planned** | Sibling change; needs a load test and a no-tenant-label metric |
+| Retention cleanup jobs and dry-run evidence | **Implemented + Verified (unit)** | `scripts/retention_cleanup.py` and Kafka topic retention; live S3 prune still pending |
+| PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; `Retry-After` remains open |
+| Per-tenant/global alert caps | **Implemented + Verified (unit)** | 10 per 10 min per tenant, 60 per min global, window dedup, suppression counter without tenant labels |
 | Raw application log shipping with tenant attribution | **Blocked / out of scope** | No producer contract exists; app logs do not carry a trustworthy tenant ID |
 
 Stage 3 is not a single release. Each row needs its own design and evidence. Do
