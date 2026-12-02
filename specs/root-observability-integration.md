@@ -540,7 +540,7 @@ extend an old event's life indefinitely.
 | Kafka `events.dlq` | Broker default, not pinned | 336 h and 2 GiB per partition | Topic config; no auto replay | Implemented |
 | EventPipe `processed_events` | Unbounded | 30 days | `scripts/retention_cleanup.py`, bounded delete by `processed_at` | Implemented + Verified (unit) |
 | EventPipe `failed_events` | Unbounded | 30 days | Same script, by `failed_at` | Implemented + Verified (unit) |
-| EventPipe raw S3 objects | Unbounded | 30 days | Same script with `--s3`, list-and-delete by `LastModified` | Implemented; live run pending |
+| EventPipe raw S3 objects | Unbounded | 30 days | Same script with `--s3`, list-and-delete by `LastModified` | Implemented + Verified (live) |
 | PipeWatch ClickHouse `logs` | 30 days, hardcoded TTL | Keep 30 days | `TTL toDateTime(timestamp) + INTERVAL 30 DAY` | Implemented |
 | PipeWatch Redis backlog | Bounded by 20 000 records, no time TTL | Keep count bound | `APP_QUEUE_MAXSIZE` | Implemented |
 | PipeWatch alert history | Latest 500 per tenant | Keep | Redis list/hash bound | Implemented |
@@ -698,7 +698,7 @@ Exit gate:
 | Machine-to-machine tenant credential for the relay | **Implemented + Verified (unit + live)** | AuthFortress service accounts: client credentials, short-lived `type: service` token, tenant- and permission-scoped, revocation re-checked per request; relay uses `NEXUS_SERVICE_CLIENT_ID`/`NEXUS_SERVICE_CLIENT_SECRET`. Live run 2026-12-02: docs/machine-credentials-acceptance-2026-12-02.md |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
 | Retention cleanup jobs and dry-run evidence | **Implemented + Verified (unit)** | `scripts/retention_cleanup.py` and Kafka topic retention; live S3 prune still pending |
-| PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; `Retry-After` remains open |
+| PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; 429 and transient 503 responses carry `Retry-After`; live header check pending Docker stability |
 | Per-tenant/global alert caps | **Implemented + Verified (unit)** | 10 per 10 min per tenant, 60 per min global, window dedup, suppression counter without tenant labels |
 | Raw application log shipping with tenant attribution | **Blocked / out of scope** | No producer contract exists; app logs do not carry a trustworthy tenant ID |
 
