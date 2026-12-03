@@ -36,10 +36,20 @@ Implemented in PipeWatch PR #5: 429 (full backlog) and both transient 503 paths
 `APP_RETRY_AFTER_SECONDS` (default 5). Unit tests assert the header on all three
 paths.
 
-The live `curl` check was not completed: Docker Desktop crashed four times in
-this session, taking Redis and ClickHouse with it. The unit coverage is on the
-exact code paths; a live header check remains an optional follow-up once the
-Docker daemon is stable.
+Verified live on 2026-12-03 against a local PipeWatch instance with
+`APP_QUEUE_MAXSIZE=1`, `APP_BATCH_SIZE=1` and `APP_RETRY_AFTER_SECONDS=7`:
+
+| Request | Status | Header |
+| --- | --- | --- |
+| first POST | `200` | none |
+| second POST (queue full) | `429` | `retry-after: 7` |
+| third POST | `429` | `retry-after: 7` |
+
+The header carries the configured value, not a hardcoded one, and only appears
+on the transient responses.
+
+Earlier attempts in this session were blocked by Docker Desktop crashing four
+times; the same check succeeded once the daemon stayed up.
 
 ## Cleanup
 

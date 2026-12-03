@@ -698,7 +698,7 @@ Exit gate:
 | Machine-to-machine tenant credential for the relay | **Implemented + Verified (unit + live)** | AuthFortress service accounts: client credentials, short-lived `type: service` token, tenant- and permission-scoped, revocation re-checked per request; relay uses `NEXUS_SERVICE_CLIENT_ID`/`NEXUS_SERVICE_CLIENT_SECRET`. Live run 2026-12-02: docs/machine-credentials-acceptance-2026-12-02.md |
 | Containerised relay using Compose DNS names | **Blocked** | The relay's origin validator accepts only numeric IPv4; a bounded internal-host allowlist or a different transport decision is required |
 | Retention cleanup jobs and dry-run evidence | **Implemented + Verified (unit)** | `scripts/retention_cleanup.py` and Kafka topic retention; live S3 prune still pending |
-| PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; 429 and transient 503 responses carry `Retry-After`; live header check pending Docker stability |
+| PipeWatch poison-batch quarantine and `Retry-After` | **Implemented + Verified (unit + live)** | 5 failed flushes quarantine to a bounded, 7-day Redis list and free the pipeline; 429 and transient 503 responses carry the configured `Retry-After`; live check 2026-12-03 (`200`, `429 retry-after: 7`) |
 | Per-tenant/global alert caps | **Implemented + Verified (unit)** | 10 per 10 min per tenant, 60 per min global, window dedup, suppression counter without tenant labels |
 | Raw application log shipping with tenant attribution | **Blocked / out of scope** | No producer contract exists; app logs do not carry a trustworthy tenant ID |
 
