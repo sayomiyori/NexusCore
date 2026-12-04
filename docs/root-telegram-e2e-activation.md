@@ -110,3 +110,13 @@ Evidence:
 Approval record, exact commit/image revision, `.env` key *presence* (never
 values), the four receipt queries and their results, the canonical send
 observation, both Slice 1–2 receipts, and the rollback owner confirmation.
+
+## 7. Local preparation status (2026-12-05)
+
+- Internal service keys (`BOT_CREDENTIALS_KEY`, `WEBHOOK_AGENT_CONTEXT_KEY`, `WEBHOOK_AGENT_INGRESS_KEY`, `AGENT_WEBHOOK_REPLY_KEY`, `AUTHFORTRESS_WEBHOOK_SERVICE_KEY`) and local PostgreSQL/Redis/observability credentials are present in the local `.env`.
+- All four platform activation flags (`PLATFORM_BOTS_ENABLED`, `PLATFORM_TELEGRAM_ENABLED`, `TELEGRAM_AI_ENABLED`, `TELEGRAM_REPLIES_ENABLED`) remain `false`.
+- `docker compose config --quiet` passes with exit `0` across base, `telegram-ingress` + `telegram-ai`, `observability-*`, and `docker-compose.telegram-demo.yml`.
+- Remaining external inputs before live activation:
+  1. Start Docker Desktop and complete Stage 5 local role/stack adoption.
+  2. Supply a verified public HTTPS origin in `TELEGRAM_WEBHOOK_ORIGIN` (e.g., via `docs/telegram-demo.md` or a persistent domain).
+  3. Confirm `GROQ_API_KEY` quota/validity and register one test bot token via the dashboard, then execute the ordered steps in §3 above.
