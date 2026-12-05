@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "../lib/client.ts";
+import { validateBotRegistrationInput } from "../lib/form-validation.ts";
+import {
+  AnimatedNotice,
+  GothicButton,
+} from "./components/gothic-primitives.tsx";
 
 export default function BotRegistration({
   tenant,
@@ -17,8 +22,9 @@ export default function BotRegistration({
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
-  const mounted = useRef(true),
-    inFlight = useRef(false);
+  const mounted = useRef(true);
+  const inFlight = useRef(false);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -26,23 +32,22 @@ export default function BotRegistration({
       onSaving(false);
     };
   }, [onSaving]);
+
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || uncertain) return;
-    const form = event.currentTarget,
-      values = new FormData(form);
-    const name = values.get("name"),
-      token = values.get("token");
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const name = values.get("name");
+    const token = values.get("token");
     form.reset();
-    if (
-      typeof name !== "string" ||
-      !name.trim() ||
-      Array.from(name.trim()).length > 128 ||
-      typeof token !== "string" ||
-      token.length > 256 ||
-      !/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)
-    ) {
+    if (typeof name !== "string" || typeof token !== "string") {
       setError("Enter a name and a valid bot token.");
+      return;
+    }
+    const validationError = validateBotRegistrationInput(name, token);
+    if (validationError) {
+      setError(validationError);
       return;
     }
     inFlight.current = true;
@@ -82,8 +87,14 @@ export default function BotRegistration({
       }
     }
   }
+
   return (
-    <form className="usage-form" onSubmit={submit} autoComplete="off">
+    <form
+      className="usage-form"
+      onSubmit={submit}
+      autoComplete="off"
+      noValidate
+    >
       <label>
         Bot name
         <input
@@ -104,11 +115,27 @@ export default function BotRegistration({
           disabled={saving || uncertain}
         />
       </label>
-      <button type="submit" className="refresh" disabled={saving || uncertain}>
+      <GothicButton
+        type="submit"
+        className="refresh"
+        disabled={saving || uncertain}
+      >
         {saving ? "Registering…" : "Register bot"}
-      </button>
-      <p>Registration verifies the token. It does not configure a webhook.</p>
-      {error && <p role="alert">{error}</p>}
+      </GothicButton>
+      <p className="usage-bot-id">
+        Registration verifies the token. It does not configure a webhook.
+      </p>
+      {error && (
+        <div className="usage-bot-id">
+          <AnimatedNotice
+            idKey={`bot-reg-${error}`}
+            role="alert"
+            className="notice error"
+          >
+            {error}
+          </AnimatedNotice>
+        </div>
+      )}
     </form>
   );
 }

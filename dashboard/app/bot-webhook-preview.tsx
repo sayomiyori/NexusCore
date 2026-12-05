@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "../lib/client.ts";
+import {
+  AnimatedNotice,
+  GothicButton,
+} from "./components/gothic-primitives.tsx";
 
 export default function BotWebhookPreview({
   tenant,
@@ -19,6 +23,7 @@ export default function BotWebhookPreview({
   const [error, setError] = useState(false);
   const current = useRef<AbortController | null>(null);
   useEffect(() => () => current.current?.abort(), []);
+
   async function preview() {
     if (current.current || disabled) return;
     const controller = new AbortController();
@@ -51,17 +56,26 @@ export default function BotWebhookPreview({
       }
     }
   }
+
   return (
     <div>
-      <button
+      <GothicButton
         type="button"
         className="refresh"
         disabled={busy || disabled}
         onClick={preview}
       >
         {busy ? "Checking…" : "Check webhook preparation"}
-      </button>
-      {message && <p role={error ? "alert" : "status"}>{message}</p>}
+      </GothicButton>
+      {message && (
+        <AnimatedNotice
+          idKey={`preview-${message}`}
+          role={error ? "alert" : "status"}
+          className={error ? "notice error" : "notice"}
+        >
+          {message}
+        </AnimatedNotice>
+      )}
     </div>
   );
 }

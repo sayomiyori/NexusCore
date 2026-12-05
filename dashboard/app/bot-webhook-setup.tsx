@@ -1,7 +1,13 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "../lib/client.ts";
+import {
+  AnimatedNotice,
+  GOTHIC_EASE,
+  GothicButton,
+} from "./components/gothic-primitives.tsx";
 
 export default function BotWebhookSetup({
   tenant,
@@ -22,11 +28,13 @@ export default function BotWebhookSetup({
   const [error, setError] = useState(false);
   const current = useRef<AbortController | null>(null);
   useEffect(() => () => current.current?.abort(), []);
+
   function cancel() {
     setConfirming(false);
     setMessage("");
     setError(false);
   }
+
   async function setup() {
     if (current.current || disabled) return;
     const controller = new AbortController();
@@ -67,43 +75,71 @@ export default function BotWebhookSetup({
       }
     }
   }
+
   return (
     <div>
-      {confirming ? (
-        <>
-          <p>This configures the Telegram webhook for this bot.</p>
-          <button
-            type="button"
-            className="refresh"
-            disabled={busy || disabled}
-            onClick={setup}
+      <AnimatePresence mode="wait">
+        {confirming ? (
+          <motion.div
+            key="confirm-setup"
+            className="webhook-confirm-box"
+            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: GOTHIC_EASE }}
           >
-            {busy ? "Configuring…" : "Confirm setup"}
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            disabled={busy}
-            onClick={cancel}
+            <p>This configures the Telegram webhook for this bot.</p>
+            <div className="form-actions-row">
+              <GothicButton
+                type="button"
+                className="refresh"
+                disabled={busy || disabled}
+                onClick={setup}
+              >
+                {busy ? "Configuring…" : "Confirm setup"}
+              </GothicButton>
+              <GothicButton
+                type="button"
+                className="text-button"
+                disabled={busy}
+                onClick={cancel}
+              >
+                Cancel
+              </GothicButton>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="open-setup"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
           >
-            Cancel
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          className="refresh"
-          disabled={busy || disabled}
-          onClick={() => {
-            setConfirming(true);
-            setMessage("");
-            setError(false);
-          }}
+            <GothicButton
+              type="button"
+              className="refresh"
+              disabled={busy || disabled}
+              onClick={() => {
+                setConfirming(true);
+                setMessage("");
+                setError(false);
+              }}
+            >
+              Configure webhook
+            </GothicButton>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {message && (
+        <AnimatedNotice
+          idKey={`setup-${message}`}
+          role={error ? "alert" : "status"}
+          className={error ? "notice error" : "notice"}
         >
-          Configure webhook
-        </button>
+          {message}
+        </AnimatedNotice>
       )}
-      {message && <p role={error ? "alert" : "status"}>{message}</p>}
     </div>
   );
 }

@@ -55,7 +55,10 @@ test("small dashboard text and control focus meet WCAG AA contrast", () => {
     ".event-icon.agent",
   ])
     check(declaration(selector, "color"), declaration(selector, "background"));
-  check(declaration(".connection-state", "color"), "#ffffff");
+  check(
+    declaration(".connection-state", "color"),
+    declaration(".panel", "background"),
+  );
   const focus = css.match(/outline: 3px solid (#[0-9a-f]{6})/)?.[1];
   assert(focus);
   check(focus, declaration("body", "background"), 3);

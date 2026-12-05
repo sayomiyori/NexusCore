@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AISettings } from "../lib/ai-settings.ts";
 import type { BotPage } from "../lib/bots.ts";
 import { api, RequestError } from "../lib/client.ts";
+import { validateModelIdentifier } from "../lib/form-validation.ts";
 
 export default function Configuration({
   data,
@@ -81,9 +82,12 @@ export default function Configuration({
   }
   async function save(value: string | null) {
     if (!result || saving) return;
-    if (value !== null && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(value)) {
-      setError("Choose a valid model identifier of at most 128 characters.");
-      return;
+    if (value !== null) {
+      const modelError = validateModelIdentifier(value);
+      if (modelError) {
+        setError(modelError);
+        return;
+      }
     }
     query.current?.abort();
     setSaving(true);
