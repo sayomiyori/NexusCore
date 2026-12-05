@@ -1,105 +1,147 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-label="NexusCore — Multi-Tenant Telegram Bot and AI Platform">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="NexusCore — Multi-Tenant Telegram Bot and AI Platform Architecture">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="obsidianBg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#05070D"/>
-      <stop offset="52%" stop-color="#0A0F1A"/>
+      <stop offset="55%" stop-color="#0A0F1A"/>
       <stop offset="100%" stop-color="#11101B"/>
     </linearGradient>
-    <radialGradient id="glowCyan" cx="0.16" cy="0.22" r="0.44">
-      <stop offset="0%" stop-color="#29C7D9" stop-opacity="0.18"/>
+    <linearGradient id="leftPanel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#11101B" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#070A12" stop-opacity="0.98"/>
+    </linearGradient>
+    <radialGradient id="topWash" cx="0.74" cy="0.18" r="0.52">
+      <stop offset="0%" stop-color="#29C7D9" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#29C7D9" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowOrchid" cx="0.88" cy="0.25" r="0.42">
-      <stop offset="0%" stop-color="#D98CB3" stop-opacity="0.14"/>
+    <radialGradient id="orchidWash" cx="0.22" cy="0.88" r="0.45">
+      <stop offset="0%" stop-color="#D98CB3" stop-opacity="0.10"/>
       <stop offset="100%" stop-color="#D98CB3" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#29C7D9"/>
-      <stop offset="55%" stop-color="#D98CB3"/>
-      <stop offset="100%" stop-color="#B8AC68"/>
-    </linearGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#2C3442" stroke-width="0.75"/>
+    <pattern id="blueprintGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#2C3442" stroke-width="0.65"/>
     </pattern>
   </defs>
   <style>
     .serif { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
     .sans { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .pulse { animation: pulseAnim 2.4s ease-in-out infinite; transform-origin: 964px 52px; }
-    .ring { animation: ringAnim 2.4s ease-out infinite; transform-origin: 964px 52px; }
-    @keyframes pulseAnim { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
-    @keyframes ringAnim { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(2.3); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .pulse, .ring { animation: none; } }
   </style>
 
-  <!-- Obsidian Canvas & 2004 Architectural Blueprint Wireframe -->
-  <rect width="1200" height="330" rx="14" fill="url(#bg)"/>
-  <rect width="1200" height="330" rx="14" fill="url(#grid)" opacity="0.48"/>
-  <rect width="1200" height="330" rx="14" fill="url(#glowCyan)"/>
-  <rect width="1200" height="330" rx="14" fill="url(#glowOrchid)"/>
-  <rect x="0.75" y="0.75" width="1198.5" height="328.5" rx="13.5" fill="none" stroke="#2C3442" stroke-width="1.5"/>
-  <rect x="44" y="0" width="260" height="3" rx="1.5" fill="url(#accentLine)"/>
+  <!-- Base Obsidian Canvas + Blueprint Grid -->
+  <rect width="1200" height="360" rx="10" fill="url(#obsidianBg)"/>
+  <rect width="1200" height="360" rx="10" fill="url(#blueprintGrid)" opacity="0.46"/>
+  <rect width="1200" height="360" rx="10" fill="url(#topWash)"/>
+  <rect width="1200" height="360" rx="10" fill="url(#orchidWash)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="9.5" fill="none" stroke="#2C3442" stroke-width="1.5"/>
 
-  <!-- Corner Targeting Reticles -->
-  <path d="M14 28V14H28M1186 28V14H1172M14 302V316H28M1186 302V316H1172" fill="none" stroke="#5A6577" stroke-width="1.4"/>
+  <!-- Split Architectural Frame -->
+  <rect x="18" y="18" width="530" height="324" rx="4" fill="url(#leftPanel)" stroke="#2C3442" stroke-width="1"/>
+  <path d="M18 32V18H32M548 32V18H534M18 328V342H32M548 328V342H534" fill="none" stroke="#29C7D9" stroke-width="1.6"/>
+  <path d="M566 32V18H580M1182 32V18H1168M566 328V342H580M1182 328V342H1168" fill="none" stroke="#D98CB3" stroke-width="1.4" opacity="0.8"/>
 
-  <!-- Left Crest Emblem -->
-  <g transform="translate(44, 38)">
-    <rect width="74" height="74" rx="8" fill="#11101B" stroke="#5A6577" stroke-width="1.4"/>
-    <path d="M12 22V12H22M62 22V12H52M12 52V62H22M62 52V62H52" fill="none" stroke="#29C7D9" stroke-width="1.6"/>
-    <polygon points="37,15 58,37 37,59 16,37" fill="#0A0F1A" stroke="#D98CB3" stroke-width="1.5"/>
-    <text x="37" y="45" text-anchor="middle" class="serif" font-size="25" font-weight="700" fill="#5DE2F0">N</text>
+  <!-- LEFT COLUMN: Brand Crest, Title & Factual Stamps -->
+  <g transform="translate(48, 46)">
+    <!-- Monogram N -->
+    <rect width="46" height="46" rx="3" fill="#0A0F1A" stroke="#5A6577" stroke-width="1.2"/>
+    <path d="M6 12V6H12M40 12V6H34M6 34V40H12M40 34V40H34" fill="none" stroke="#29C7D9" stroke-width="1.3"/>
+    <text x="23" y="31" text-anchor="middle" class="serif" font-size="22" font-weight="700" fill="#5DE2F0">N</text>
+    <text x="60" y="20" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="2.4">MULTI-TENANT WORKSPACE</text>
+    <text x="60" y="38" class="mono" font-size="10.5" fill="#29C7D9" letter-spacing="1.4">LOOPBACK HARDENED · 5 REPOS + BFF</text>
   </g>
 
-  <!-- Title & Subtitle -->
-  <text x="138" y="72" class="serif" font-size="36" font-weight="700" fill="#EDF0F5" letter-spacing="3">NEXUSCORE</text>
-  <text x="138" y="102" class="sans" font-size="15.5" font-weight="400" fill="#9AA5B6">Multi-Tenant Telegram Bot &amp; AI Platform · 5 Independent Microservices · Hardened Docker Compose · Uptown Gothic Console</text>
-
-  <!-- Local Verified Status Pill -->
-  <rect x="938" y="34" width="218" height="36" rx="6" fill="#11101B" stroke="#29C7D9" stroke-opacity="0.55" stroke-width="1.2"/>
-  <circle cx="964" cy="52" r="5" fill="#29C7D9" class="ring"/>
-  <circle cx="964" cy="52" r="4" fill="#5DE2F0" class="pulse"/>
-  <text x="980" y="56.5" class="mono" font-size="11.5" font-weight="600" fill="#5DE2F0" letter-spacing="1">LOCAL STACK VERIFIED</text>
-
-  <!-- Spec Strip -->
-  <rect x="44" y="136" width="1112" height="42" rx="6" fill="#11101B" fill-opacity="0.82" stroke="#2C3442" stroke-width="1"/>
-  <text x="64" y="161.5" class="mono" font-size="12.5" fill="#9AA5B6">SERVICES</text>
-  <text x="142" y="161.5" class="mono" font-size="12.5" font-weight="600" fill="#EDF0F5">AuthFortress · WebHook Manager · AgentHub · EventPipe · PipeWatch</text>
-  <text x="688" y="161.5" class="mono" font-size="12.5" fill="#5A6577">|</text>
-  <text x="708" y="161.5" class="mono" font-size="12.5" fill="#9AA5B6">HARDENING</text>
-  <text x="794" y="161.5" class="mono" font-size="12.5" font-weight="600" fill="#D98CB3">Nonce CSP · Least-Privilege DB · Loopback Only</text>
-
-  <!-- 4 Verified KPI Cards -->
-  <!-- Card 1 -->
-  <g transform="translate(44, 198)">
-    <rect width="264" height="96" rx="6" fill="#11101B" stroke="#187D8C" stroke-width="1.2"/>
-    <text x="20" y="28" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="1.2">VERIFIED SUITE</text>
-    <text x="20" y="64" class="serif" font-size="30" font-weight="700" fill="#5DE2F0">1,399 Tests</text>
-    <text x="20" y="84" class="mono" font-size="11" fill="#9AA5B6">222 root · 154 UI · 1,023 services</text>
+  <!-- Ornamental Crest Accent -->
+  <g transform="translate(48, 114)" fill="none">
+    <path d="M0 10H64M104 10H168" stroke="#5A6577" stroke-width="1"/>
+    <polygon points="84,2 92,10 84,18 76,10" stroke="#29C7D9" stroke-width="1.4" fill="#0A0F1A"/>
+    <polygon points="84,6 88,10 84,14 80,10" fill="#D98CB3"/>
+    <circle cx="69" cy="10" r="1.5" fill="#9AA5B6"/>
+    <circle cx="99" cy="10" r="1.5" fill="#9AA5B6"/>
   </g>
 
-  <!-- Card 2 -->
-  <g transform="translate(326, 198)">
-    <rect width="264" height="96" rx="6" fill="#11101B" stroke="#2C3442" stroke-width="1.2"/>
-    <text x="20" y="28" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="1.2">LIVE DOCKER BASE</text>
-    <text x="20" y="64" class="serif" font-size="30" font-weight="700" fill="#EDF0F5">7 / 7 Healthy</text>
-    <text x="20" y="84" class="mono" font-size="11" fill="#9AA5B6">ro=true · cap_drop=ALL · PG16/Redis7</text>
+  <text x="48" y="182" class="serif" font-size="48" font-weight="700" fill="#EDF0F5" letter-spacing="4">NEXUSCORE</text>
+  <text x="48" y="212" class="sans" font-size="14.5" fill="#9AA5B6">Independent Telegram bot &amp; AI microservices unified behind</text>
+  <text x="48" y="233" class="sans" font-size="14.5" fill="#9AA5B6">explicit tenant boundaries and an Uptown Gothic console.</text>
+
+  <!-- Bottom Verified Stamps (3 concise inline readouts) -->
+  <line x1="48" y1="262" x2="518" y2="262" stroke="#2C3442" stroke-width="1"/>
+  <g transform="translate(48, 280)">
+    <text x="0" y="12" class="mono" font-size="9.5" fill="#9AA5B6" letter-spacing="1.6">VERIFIED TESTS</text>
+    <text x="0" y="37" class="serif" font-size="22" font-weight="700" fill="#5DE2F0">1,399</text>
+  </g>
+  <g transform="translate(198, 280)">
+    <text x="0" y="12" class="mono" font-size="9.5" fill="#9AA5B6" letter-spacing="1.6">BASE STACK</text>
+    <text x="0" y="37" class="serif" font-size="22" font-weight="700" fill="#EDF0F5">7 / 7 LIVE</text>
+  </g>
+  <g transform="translate(362, 280)">
+    <text x="0" y="12" class="mono" font-size="9.5" fill="#9AA5B6" letter-spacing="1.6">CONSOLE CSP</text>
+    <text x="0" y="37" class="serif" font-size="22" font-weight="700" fill="#F2C2DA">0 ERRORS</text>
   </g>
 
-  <!-- Card 3 -->
-  <g transform="translate(608, 198)">
-    <rect width="264" height="96" rx="6" fill="#11101B" stroke="#2C3442" stroke-width="1.2"/>
-    <text x="20" y="28" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="1.2">TENANT &amp; DB BOUNDARY</text>
-    <text x="20" y="64" class="serif" font-size="30" font-weight="700" fill="#F2C2DA">3 ALLOW / 6 DENY</text>
-    <text x="20" y="84" class="mono" font-size="11" fill="#9AA5B6">Per-service PG roles · Redis AUTH</text>
+  <!-- RIGHT COLUMN: Live Architectural Topology Schematic -->
+  <text x="586" y="42" class="mono" font-size="10.5" font-weight="600" fill="#9AA5B6" letter-spacing="2.2">SYSTEM TOPOLOGY · NEXUS_NET (127.0.0.1 ONLY)</text>
+
+  <!-- Top Node: Dashboard Console -->
+  <g transform="translate(586, 60)">
+    <rect width="576" height="48" rx="3" fill="#11101B" stroke="#29C7D9" stroke-width="1.2"/>
+    <polygon points="18,24 23,19 28,24 23,29" fill="#5DE2F0"/>
+    <text x="40" y="22" class="mono" font-size="12" font-weight="600" fill="#EDF0F5">OPERATOR CONSOLE · NEXT.JS 16.5 BFF</text>
+    <text x="40" y="38" class="mono" font-size="10" fill="#9AA5B6">Uptown Gothic 2004 · Nonce CSP · HttpOnly Cookies · 154 Tests</text>
+    <rect x="464" y="13" width="96" height="22" rx="2" fill="#0B242C" stroke="#187D8C" stroke-width="1"/>
+    <text x="512" y="27.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#5DE2F0">0 CSP VIOL.</text>
   </g>
 
-  <!-- Card 4 -->
-  <g transform="translate(890, 198)">
-    <rect width="266" height="96" rx="6" fill="#11101B" stroke="#2C3442" stroke-width="1.2"/>
-    <text x="20" y="28" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="1.2">CONSOLE SECURITY</text>
-    <text x="20" y="64" class="serif" font-size="30" font-weight="700" fill="#B8AC68">0 CSP Errors</text>
-    <text x="20" y="84" class="mono" font-size="11" fill="#9AA5B6">Next.js 16.5 · Nonce CSP · 0 vulns</text>
+  <!-- Conduit Lines Down to 3 Core Services -->
+  <path d="M680 108V132M874 108V132M1068 108V132" stroke="#5A6577" stroke-width="1.2"/>
+  <polygon points="680,132 676,125 684,125" fill="#29C7D9"/>
+  <polygon points="874,132 870,125 878,125" fill="#29C7D9"/>
+  <polygon points="1068,132 1064,125 1072,125" fill="#29C7D9"/>
+
+  <!-- Core Service 1: AuthFortress -->
+  <g transform="translate(586, 134)">
+    <rect width="182" height="72" rx="3" fill="#11101B" stroke="#5A6577" stroke-width="1.1"/>
+    <text x="14" y="22" class="mono" font-size="11.5" font-weight="600" fill="#5DE2F0">AUTHFORTRESS</text>
+    <text x="14" y="38" class="mono" font-size="9.5" fill="#9AA5B6">:28080 · 299 tests</text>
+    <text x="14" y="56" class="mono" font-size="9.5" fill="#D4D8E0">JWT · 2FA · OAuth · RBAC</text>
+  </g>
+
+  <!-- Core Service 2: WebHook Manager -->
+  <g transform="translate(783, 134)">
+    <rect width="182" height="72" rx="3" fill="#11101B" stroke="#5A6577" stroke-width="1.1"/>
+    <text x="14" y="22" class="mono" font-size="11.5" font-weight="600" fill="#F2C2DA">WEBHOOK MGR</text>
+    <text x="14" y="38" class="mono" font-size="9.5" fill="#9AA5B6">:8001 · 412 tests</text>
+    <text x="14" y="56" class="mono" font-size="9.5" fill="#D4D8E0">Intake · Celery · Reconcile</text>
+  </g>
+
+  <!-- Core Service 3: AgentHub -->
+  <g transform="translate(980, 134)">
+    <rect width="182" height="72" rx="3" fill="#11101B" stroke="#5A6577" stroke-width="1.1"/>
+    <text x="14" y="22" class="mono" font-size="11.5" font-weight="600" fill="#DFD286">AGENTHUB</text>
+    <text x="14" y="38" class="mono" font-size="9.5" fill="#9AA5B6">:8014 · 188 local</text>
+    <text x="14" y="56" class="mono" font-size="9.5" fill="#D4D8E0">RAG · LLM · Cache · Usage</text>
+  </g>
+
+  <!-- Inter-service Horizontal Links -->
+  <path d="M768 170H783M965 170H980" stroke="#D98CB3" stroke-width="1.3"/>
+
+  <!-- Conduits to Hardened Data Layer -->
+  <path d="M680 206V228M874 206V228M1068 206V228" stroke="#2C3442" stroke-width="1.2"/>
+
+  <!-- Data Layer Strip -->
+  <g transform="translate(586, 228)">
+    <rect width="340" height="44" rx="3" fill="#0A0F1A" stroke="#7B3F61" stroke-width="1.1"/>
+    <text x="14" y="19" class="mono" font-size="10.5" font-weight="600" fill="#F2C2DA">POSTGRESQL 16 + PGVECTOR :25432</text>
+    <text x="14" y="34" class="mono" font-size="9.5" fill="#9AA5B6">3 isolated DBs · 3 ALLOW / 6 DENY role matrix</text>
+  </g>
+  <g transform="translate(938, 228)">
+    <rect width="224" height="44" rx="3" fill="#0A0F1A" stroke="#187D8C" stroke-width="1.1"/>
+    <text x="14" y="19" class="mono" font-size="10.5" font-weight="600" fill="#5DE2F0">REDIS 7 :26379</text>
+    <text x="14" y="34" class="mono" font-size="9.5" fill="#9AA5B6">--requirepass AUTH · Broker</text>
+  </g>
+
+  <!-- Opt-In Observability Contour (Dashed) -->
+  <g transform="translate(586, 286)">
+    <rect width="576" height="44" rx="3" fill="#070A12" stroke="#9C9456" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="14" y="19" class="mono" font-size="10" font-weight="600" fill="#B8AC68" letter-spacing="1.2">OPT-IN PROFILES (STOPPED BY DEFAULT)</text>
+    <text x="14" y="34" class="mono" font-size="9.5" fill="#9AA5B6">EventPipe (Kafka · SeaweedFS · 57)  ·  PipeWatch (ClickHouse · 67)  ·  Prometheus + Grafana</text>
   </g>
 </svg>

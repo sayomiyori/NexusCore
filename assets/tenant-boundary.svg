@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-label="NexusCore Security and Multi-Tenant Isolation Boundary">
+  <defs>
+    <linearGradient id="secBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070A12"/>
+      <stop offset="100%" stop-color="#11101B"/>
+    </linearGradient>
+    <pattern id="secGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#2C3442" stroke-width="0.5"/>
+    </pattern>
+  </defs>
+  <style>
+    .serif { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="1200" height="230" rx="8" fill="url(#secBg)"/>
+  <rect width="1200" height="230" rx="8" fill="url(#secGrid)" opacity="0.4"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="228.5" rx="7.5" fill="none" stroke="#2C3442" stroke-width="1.5"/>
+
+  <text x="32" y="36" class="mono" font-size="11" font-weight="600" fill="#9AA5B6" letter-spacing="2.2">VERIFIED SECURITY &amp; TENANT BOUNDARY · STAGE 5 LIVE ADOPTION (2026-12-05)</text>
+
+  <!-- Column 1: 3x3 PostgreSQL Role Isolation Matrix -->
+  <g transform="translate(32, 54)">
+    <rect width="366" height="150" rx="4" fill="#0A0F1A" stroke="#2C3442" stroke-width="1.1"/>
+    <text x="16" y="24" class="mono" font-size="10.5" font-weight="600" fill="#5DE2F0" letter-spacing="1">POSTGRESQL 3x3 ROLE MATRIX</text>
+
+    <!-- Header Row -->
+    <text x="122" y="48" class="mono" font-size="9.5" fill="#9AA5B6">auth_db</text>
+    <text x="200" y="48" class="mono" font-size="9.5" fill="#9AA5B6">webhook</text>
+    <text x="282" y="48" class="mono" font-size="9.5" fill="#9AA5B6">agent_db</text>
+
+    <!-- Row 1: auth_app -->
+    <text x="16" y="76" class="mono" font-size="10" fill="#EDF0F5">auth_app</text>
+    <rect x="116" y="61" width="66" height="22" rx="2" fill="#0B242C" stroke="#29C7D9"/>
+    <text x="149" y="75.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#5DE2F0">ALLOW</text>
+    <rect x="196" y="61" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="229" y="75.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+    <rect x="276" y="61" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="309" y="75.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+
+    <!-- Row 2: webhook_app -->
+    <text x="16" y="106" class="mono" font-size="10" fill="#EDF0F5">webhook_app</text>
+    <rect x="116" y="91" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="149" y="105.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+    <rect x="196" y="91" width="66" height="22" rx="2" fill="#0B242C" stroke="#29C7D9"/>
+    <text x="229" y="105.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#5DE2F0">ALLOW</text>
+    <rect x="276" y="91" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="309" y="105.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+
+    <!-- Row 3: agent_app -->
+    <text x="16" y="136" class="mono" font-size="10" fill="#EDF0F5">agent_app</text>
+    <rect x="116" y="121" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="149" y="135.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+    <rect x="196" y="121" width="66" height="22" rx="2" fill="#281420" stroke="#7B3F61"/>
+    <text x="229" y="135.5" text-anchor="middle" class="mono" font-size="9.5" fill="#F2C2DA">DENY</text>
+    <rect x="276" y="121" width="66" height="22" rx="2" fill="#0B242C" stroke="#29C7D9"/>
+    <text x="309" y="135.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#5DE2F0">ALLOW</text>
+  </g>
+
+  <!-- Column 2: Container & Transport Hardening -->
+  <g transform="translate(418, 54)">
+    <rect width="366" height="150" rx="4" fill="#0A0F1A" stroke="#2C3442" stroke-width="1.1"/>
+    <text x="16" y="24" class="mono" font-size="10.5" font-weight="600" fill="#F2C2DA" letter-spacing="1">RUNTIME &amp; NETWORK CONTROLS</text>
+    <text x="16" y="54" class="mono" font-size="10.5" fill="#EDF0F5">◆ read_only: true  ·  cap_drop: [ALL]</text>
+    <text x="16" y="78" class="mono" font-size="10.5" fill="#EDF0F5">◆ no-new-privileges: true  ·  UID 10001</text>
+    <text x="16" y="102" class="mono" font-size="10.5" fill="#EDF0F5">◆ Redis 7 --requirepass (NOAUTH verified)</text>
+    <text x="16" y="126" class="mono" font-size="10.5" fill="#EDF0F5">◆ 127.0.0.1 loopback-only host bindings</text>
+  </g>
+
+  <!-- Column 3: Fail-Closed Console & Live Flags -->
+  <g transform="translate(804, 54)">
+    <rect width="364" height="150" rx="4" fill="#0A0F1A" stroke="#2C3442" stroke-width="1.1"/>
+    <text x="16" y="24" class="mono" font-size="10.5" font-weight="600" fill="#DFD286" letter-spacing="1">BFF CONSOLE &amp; EGRESS GATES</text>
+    <text x="16" y="54" class="mono" font-size="10.5" fill="#EDF0F5">◆ Per-request Nonce CSP (no unsafe-inline)</text>
+    <text x="16" y="78" class="mono" font-size="10.5" fill="#EDF0F5">◆ HttpOnly session cookies + CSRF Origin</text>
+    <text x="16" y="102" class="mono" font-size="10.5" fill="#EDF0F5">◆ Fresh AuthFortress tenant check per read</text>
+    <text x="16" y="126" class="mono" font-size="10.5" fill="#B8AC68">◆ PLATFORM_* / TELEGRAM_* default false</text>
+  </g>
+</svg>
