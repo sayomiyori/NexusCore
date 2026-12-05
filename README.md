@@ -1,396 +1,271 @@
-# NexusCore
+<div align="center">
 
-NexusCore is the integration workspace for independent services behind a Telegram bot management platform. Each service lives in its own repository and can be developed and run separately. This repository holds the root Docker Compose setup, database initialization, and project-level documentation; it does not contain the service implementations.
+<img src="assets/hero-banner.svg" alt="NexusCore — Multi-Tenant Telegram Bot and AI Platform" width="100%" />
 
-## Services
+<br />
 
-| Service | Responsibility | Repository |
-|---|---|---|
-| AuthFortress | Authentication, sessions, roles, OAuth, and two-factor authentication | [AuthFortress](https://github.com/sayomiyori/AuthFortress) |
-| WebHook Manager | Telegram update intake and queued webhook delivery | [WebHook Manager](https://github.com/sayomiyori/WebHook_Manager) |
-| AgentHub | LLM routing, document retrieval, semantic cache, and usage tracking | [AgentHub](https://github.com/sayomiyori/AgentHub) |
-| EventPipe | Event ingestion, Kafka processing, storage, and query API | [EventPipe](https://github.com/sayomiyori/EventPipe) |
-| PipeWatch | Log ingestion, ClickHouse queries, live tail, and alerts | [PipeWatch](https://github.com/sayomiyori/PipeWatch) |
+<!-- Language Switcher -->
+<p>
+  <strong>English</strong> ·
+  <a href="README.ru.md">Русский</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="STATUS.md"><strong>Verification Status</strong></a> ·
+  <a href="llms.txt"><code>llms.txt</code></a>
+</p>
 
-The root Compose file builds AuthFortress, WebHook Manager, and AgentHub alongside PostgreSQL and Redis. EventPipe and PipeWatch also run from this file, but only through the opt-in `observability-events` and `observability-logs` profiles; their repositories keep their own standalone Compose setups.
+<!-- Verified Stack Badges -->
+<p>
+  <a href="https://github.com/sayomiyori/NexusCore/stargazers"><img src="https://img.shields.io/github/stars/sayomiyori/NexusCore?style=flat-square&logo=github&color=29C7D9&labelColor=0A0F1A" alt="GitHub Stars" /></a>
+  <a href="https://github.com/sayomiyori/NexusCore/commits/main"><img src="https://img.shields.io/github/last-commit/sayomiyori/NexusCore?style=flat-square&logo=git&color=D98CB3&labelColor=0A0F1A" alt="Last Commit" /></a>
+  <img src="https://img.shields.io/badge/Verified%20Tests-1%2C399%20Passing-29C7D9?style=flat-square&labelColor=0A0F1A" alt="1,399 Verified Tests" />
+  <img src="https://img.shields.io/badge/Services-5%20Independent%20Repos-D98CB3?style=flat-square&labelColor=0A0F1A" alt="5 Independent Microservice Repos" />
+  <img src="https://img.shields.io/badge/Base%20Stack-7%2F7%20Healthy%20(Loopback)-B8AC68?style=flat-square&labelColor=0A0F1A" alt="7 of 7 Base Containers Healthy" />
+</p>
 
-## Request flow
+<p>
+  <img src="https://img.shields.io/badge/Backend-FastAPI%20%C2%B7%20Celery%20%C2%B7%20SQLAlchemy%202-29C7D9?style=flat-square&labelColor=0A0F1A" alt="FastAPI Celery SQLAlchemy 2" />
+  <img src="https://img.shields.io/badge/Data-PostgreSQL%2016%20%2B%20pgvector%20%C2%B7%20Redis%207-5DE2F0?style=flat-square&labelColor=0A0F1A" alt="PostgreSQL 16 pgvector Redis 7" />
+  <img src="https://img.shields.io/badge/Console-Next.js%2016.5%20%C2%B7%20Nonce%20CSP%20(0%20Violations)-D98CB3?style=flat-square&labelColor=0A0F1A" alt="Next.js 16.5 Nonce CSP" />
+  <img src="https://img.shields.io/badge/Observability-Kafka%20%C2%B7%20ClickHouse%20%C2%B7%20Prometheus-B8AC68?style=flat-square&labelColor=0A0F1A" alt="Kafka ClickHouse Prometheus" />
+</p>
 
-The intended product flow is:
+<p>
+  <a href="#the-platform-journey">Platform Journey</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="#microservice-fleet--verified-tests">Microservices</a> ·
+  <a href="#quick-start-local-development">Quick Start</a> ·
+  <a href="#repository-map">Repo Map</a> ·
+  <a href="#technical-faq">FAQ</a> ·
+  <a href="STATUS.md">Status</a>
+</p>
 
-```text
-Telegram → WebHook Manager → Celery / Redis → AgentHub → Telegram
-                  ↑
-           AuthFortress identity
+</div>
+
+---
+
+**NexusCore** is the integration root and operator console for a **multi-tenant Telegram bot & AI orchestration platform** built from **five independent microservice repositories** (`AuthFortress`, `WebHook_Manager`, `AgentHub`, `EventPipe`, `PipeWatch`).
+
+Each service lives in its own repository and remains independently runnable and testable. `NexusCore` supplies the digest-pinned Docker Compose orchestration, least-privilege PostgreSQL initialization, cross-service contracts, static & isolated E2E verification harnesses, opt-in observability profiles, and the **Uptown Gothic 2004** Next.js 16.5 operator dashboard.
+
+> [!NOTE]
+> Every test count, Alembic revision, container health check, and CSP measurement in this repository comes from reproducible local runs and recorded receipts. External Telegram/LLM live flags remain `false` by default; public VPS deployment, TLS termination, and off-host backup recovery are explicitly separated as **Planned / Deferred** (see [STATUS.md](STATUS.md)).
+
+---
+
+## The Platform Journey
+
+How five standalone repositories were composed into a hardened, tenant-isolated platform in verified increments:
+
+| Stage | Milestone | Key Engineering Result | Detailed Evidence |
+| :---: | :--- | :--- | :--- |
+| **01** | **AuthFortress & Tenant Boundaries** | Unified identity layer: JWT sessions, RBAC, TOTP 2FA, tenant memberships, `006_email_verification`, explicit authenticated OAuth linking/unlinking with step-up & lockout guard (**299 tests** live PG16/Redis7) | [`integration-contracts.md`](specs/integration-contracts.md) · [`auth-session-hardening.md`](specs/auth-session-hardening.md) |
+| **02** | **Telegram Ingress & AI Pipeline** | Signed per-bot secret-token intake, durable Celery queues, tenant-scoped RAG/pgvector, semantic cache, persisted tenant/bot AI model settings, isolated smoke & 5-scanner recovery verification | [`telegram-ingress.md`](specs/telegram-ingress.md) · [`telegram-ai-reply.md`](specs/telegram-ai-reply.md) · [`isolated-smoke.md`](docs/isolated-smoke.md) |
+| **03** | **Operator Reconciliation** | Read-only dry-run and guarded apply CLIs for stuck documents (`AgentHub` `reconcile_documents.py`) and ambiguous deliveries (`WebHook_Manager` `reconcile_deliveries.py`), verified live inside running containers | [`legacy-delivery-recovery.md`](specs/legacy-delivery-recovery.md) · [`live-adoption-stage5-2026-12-05.md`](docs/live-adoption-stage5-2026-12-05.md) |
+| **04** | **Opt-In Observability & Metrics** | Three opt-in Compose profiles (`observability-events`, `observability-logs`, `observability-metrics`): EventPipe/Kafka/SeaweedFS, PipeWatch/ClickHouse/Redis, idempotent relay with dead-letter retry, and Prometheus + Grafana | [`root-observability-integration.md`](specs/root-observability-integration.md) · [`root-metrics-contour.md`](specs/root-metrics-contour.md) |
+| **05** | **Security Hardening Live Adoption (Stages A–G)** | Digest-pinned base stack adopted live: pre-adoption `PGDMP` backups, `read_only: true`, `cap_drop: [ALL]`, Redis `--requirepass`, per-service PostgreSQL roles (`3 ALLOW / 6 DENY`), **7/7 containers healthy** on loopback | [`live-adoption-stage5-2026-12-05.md`](docs/live-adoption-stage5-2026-12-05.md) · [`runtime-hardening.md`](specs/runtime-hardening.md) |
+| **06** | **Uptown Gothic 2004 Operator Console** | Next.js 16.5 BFF dashboard (`dashboard/`): Uptown Gothic 2004 palette, Lenis smooth scroll, Framer Motion transitions, canvas cursor trail, strict client+server validation, **154 tests**, **0 `npm audit` vulns**, **0 browser CSP violations** | [`dashboard/README.md`](dashboard/README.md) · [`STATUS.md`](STATUS.md) |
+| **07** | **Live Telegram E2E & VPS Production Edge** | **Paused / Planned**: root Telegram E2E static/controlled gates pass (`verify_root_telegram_e2e.py`) and local `.env` prep is complete with live flags `false`; public HTTPS edge, external secrets, and VPS off-host backups stay gated | [`root-telegram-e2e.md`](specs/root-telegram-e2e.md) · [`root-telegram-e2e-activation.md`](docs/root-telegram-e2e-activation.md) |
+
+---
+
+## System Architecture
+
+All base containers bind exclusively to `127.0.0.1` and communicate over internal Docker networks (`nexus_net`, plus isolated opt-in observability networks).
+
+```mermaid
+flowchart LR
+    subgraph Edge["Operator Console & External Edge"]
+        UI["Next.js 16.5 Dashboard\n(Uptown Gothic 2004 · Nonce CSP\nHttpOnly Cookie BFF)"]
+        TG["Telegram Bot API\n(Opt-in · flags=false by default)"]
+    end
+
+    subgraph Core["Core Platform Runtime (nexus_net · Loopback Only)"]
+        AUTH["AuthFortress :28080\nJWT · RBAC · 2FA · OAuth\nTenant Authorization"]
+        WH["WebHook Manager :8001\nSecret-Token Intake · Idempotency\n+ Celery Worker"]
+        AG["AgentHub :8014\nLLM Routing · pgvector RAG\nAI Settings & Usage + Worker"]
+    end
+
+    subgraph Data["Hardened Data Layer"]
+        PG[("PostgreSQL 16 + pgvector :25432\n3 Isolated DBs · Least-Privilege Roles\n3 ALLOW / 6 DENY")]
+        RD[("Redis 7 :26379\n--requirepass AUTH\nCelery Broker & Cache")]
+    end
+
+    subgraph Obs["Opt-In Observability Profiles (Stopped by Default)"]
+        EP["EventPipe\nKafka · SeaweedFS · Event DB"]
+        PW["PipeWatch\nClickHouse TTL · Alert Caps"]
+        PM["Prometheus + Grafana\nLoopback Metrics Contour"]
+    end
+
+    UI -->|"Same-origin BFF"| AUTH
+    UI -->|"Fresh tenant check"| WH
+    UI -->|"Fresh tenant check"| AG
+    TG -.->|"Opt-in webhook"| WH
+    WH -->|"Verify tenant/bot"| AUTH
+    WH -->|"Signed ingress via Celery"| AG
+    AG -->|"Signed reply"| WH
+    AUTH --> PG
+    WH --> PG
+    AG --> PG
+    AUTH --> RD
+    WH --> RD
+    AG --> RD
+    UI -.->|"Authorized reads"| EP
+    UI -.->|"Authorized reads"| PW
+    PM -.->|"Scrape /metrics"| Core
+
+    classDef dark fill:#11101B,stroke:#5A6577,color:#EDF0F5
+    classDef cyan fill:#0B242C,stroke:#29C7D9,color:#EDF0F5
+    classDef orchid fill:#281420,stroke:#D98CB3,color:#F2C2DA
+    classDef gold fill:#242010,stroke:#B8AC68,color:#DFD286
+    class UI,TG dark
+    class AUTH,WH,AG cyan
+    class PG,RD orchid
+    class EP,PW,PM gold
 ```
 
-EventPipe and PipeWatch provide separate event and log pipelines. The opt-in Telegram → Groq → Telegram path was verified in an isolated live demo on 2026-10-08. Tenant authorization is implemented in opt-in service modes; the event and log pipelines now run as opt-in Compose profiles in this repository and were accepted in three stages (2026-11-16, 2026-11-18, 2026-12-02; see the observability acceptance records below). The recorded 2026-10-13 local root release kept platform modes and live traffic disabled.
+### Multi-Tenant Invariants
 
-## Local development
+- Every read, write, vector search, cache lookup, and usage aggregation is scoped by an **authenticated tenant context** verified through AuthFortress — never trusted from request body or query parameters alone.
+- Each core service connects to PostgreSQL under its own least-privilege role (`auth_app`, `webhook_app`, `agent_app`); cross-database access is verified denied (`3 ALLOW / 6 DENY`).
+- Platform workers never receive Telegram bot credential encryption keys where not required; `AgentHub` stays isolated from raw bot secrets.
 
-Keep the repositories side by side because the root Compose file uses sibling directories as build contexts:
+---
+
+## Microservice Fleet & Verified Tests
+
+| Component | Responsibility | Repository | Loopback Port | Alembic Head (Live 2026-12-05) | Verified Tests |
+| :--- | :--- | :--- | :--- | :--- | ---: |
+| **NexusCore Root** | Compose orchestration, hardening, static/E2E gates, relay | [`sayomiyori/NexusCore`](https://github.com/sayomiyori/NexusCore) | Compose root | — | **222** |
+| **NexusCore Dashboard** | Next.js 16.5 BFF operator console (Uptown Gothic 2004) | [`dashboard/`](dashboard/) | local dev/preview | — | **154** |
+| **AuthFortress** | Identity, JWT sessions, RBAC, 2FA, email verification, OAuth linking, tenants | [`sayomiyori/AuthFortress`](https://github.com/sayomiyori/AuthFortress) | `127.0.0.1:28080` | `006_email_verification` | **299** |
+| **WebHook Manager** | Telegram intake, HMAC/secret auth, Celery delivery, reconciliation | [`sayomiyori/WebHook_Manager`](https://github.com/sayomiyori/WebHook_Manager) | `127.0.0.1:8001` | `d9a4e7f2b108` | **412** |
+| **AgentHub** | Multi-provider LLM routing, pgvector RAG, semantic cache, usage, reconciliation | [`sayomiyori/AgentHub`](https://github.com/sayomiyori/AgentHub) | `127.0.0.1:8014` | `004_merge_ai_resources` | **188** *(431 PG PR #2)* |
+| **EventPipe** | Opt-in event ingestion, Kafka transform, S3 retention, query API | [`sayomiyori/EventPipe`](https://github.com/sayomiyori/EventPipe) | opt-in profile | `002_tenant_boundary` | **57** |
+| **PipeWatch** | Opt-in log ingestion, ClickHouse TTL, alert budgets, quarantine | [`sayomiyori/PipeWatch`](https://github.com/sayomiyori/PipeWatch) | opt-in profile | — | **67** |
+| **Workspace Total** | | | | | **1,399** |
+
+---
+
+## Quick Start (Local Development)
+
+### 1. Workspace Layout
+
+Clone the repositories side by side so `docker-compose.yml` resolves sibling build contexts:
 
 ```text
 workspace/
 ├── NexusCore/
 ├── AuthFortress/
 ├── WebHook_Manager/
-└── AgentHub/
+├── AgentHub/
+├── EventPipe/        # required only for --profile observability-events
+└── PipeWatch/        # required only for --profile observability-logs
 ```
 
-For a fresh stack with empty volumes, install Docker Desktop with Compose and
-clone those repositories into the layout above. Run these commands from
-`NexusCore` in PowerShell. Existing data needs its own checked migration procedure;
-the updated local host uses the pinned restart procedure below.
+### 2. Fresh Stack Startup (PowerShell)
+
+For a clean stack with empty volumes (existing live volumes require the checked migration procedure in [`docs/live-adoption-stage5-2026-12-05.md`](docs/live-adoption-stage5-2026-12-05.md)):
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Edit .env and set local credentials before starting the services.
+# Edit .env with independent 32+ char signing secrets and URL-safe local DB/Redis passwords.
+
 docker compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Invalid Compose configuration' }
+
 docker compose build auth_service webhook_service webhook_worker agent_service agent_worker
-if ($LASTEXITCODE -ne 0) { throw 'Image build failed' }
 docker compose up -d --wait --wait-timeout 180 postgres redis
-if ($LASTEXITCODE -ne 0) { throw 'Infrastructure startup failed' }
 docker compose run --rm --no-deps --entrypoint python agent_service -m alembic upgrade head
-if ($LASTEXITCODE -ne 0) { throw 'AgentHub migration failed' }
 docker compose up -d --no-build --pull never --wait --wait-timeout 180 auth_service webhook_service webhook_worker agent_service agent_worker
-if ($LASTEXITCODE -ne 0) { throw 'Application startup failed' }
 docker compose ps
 ```
 
-The root stack binds its published ports to `127.0.0.1`: PostgreSQL on `localhost:25432`, Redis on `localhost:26379`, AuthFortress at `http://localhost:28080/docs`, WebHook Manager at `http://localhost:8001/docs`, and AgentHub at `http://localhost:8014/docs`. These ports and credentials are for local development. Do not expose this Compose setup as a production deployment.
+All published ports bind strictly to `127.0.0.1`:
+- AuthFortress Swagger: `http://127.0.0.1:28080/docs`
+- WebHook Manager Swagger: `http://127.0.0.1:8001/docs`
+- AgentHub Swagger: `http://127.0.0.1:8014/docs`
+- PostgreSQL: `127.0.0.1:25432` · Redis: `127.0.0.1:26379`
 
-Set both signing secrets to independent random values of at least 32 characters. Use URL-safe local database credentials because Compose interpolates them into connection URLs. Groq credentials are optional for startup and required for real generation. Embedding availability and provenance depend on the selected AgentHub revision; consult its configuration and migration contract before indexing. The historical local release used deterministic fallback embeddings, which do not verify semantic retrieval quality.
-
-In this fresh-stack setup, AuthFortress and WebHook Manager apply forward Alembic
-migrations before starting their APIs. AgentHub requires the explicitly migrated
-resource schema even in standalone mode; startup table creation cannot replace
-that migration. Database initialization runs only when the PostgreSQL volume is
-first created. AgentHub API and worker share an uploads volume. Existing uploads
-must grant UID/GID 10001 access before running the new images; ownership changes
-require a separate inventory and approval.
-
-For service-specific setup and tests, use the README in each service repository. EventPipe and PipeWatch never start on a plain `docker compose up`; enable the `observability-events` or `observability-logs` profile explicitly.
-
-For a bounded loopback GET probe, use an environment with the existing `httpx`
-dependency, for example the WebHook Manager virtualenv:
+### 3. Run Local Verification Gates
 
 ```powershell
-../WebHook_Manager/.venv/Scripts/python.exe scripts/verify_local_load.py http://127.0.0.1:28080/health --duration 5 --concurrency 4
-../WebHook_Manager/.venv/Scripts/python.exe -m unittest discover -s tests -p test_verify_local_load.py -v
+# Root static & wiring regression gate (222 tests + Ruff)
+.\.venv\tooling-checks\Scripts\python.exe -m unittest discover -s tests -p "test_verify*.py" -q
+.\.venv\tooling-checks\Scripts\ruff.exe check --no-cache scripts tests
+
+# Dashboard console checks (154 tests, Biome, tsc, production build)
+Push-Location dashboard
+npm test
+npm run lint
+npm run typecheck
+npm run build
+Pop-Location
+
+# Controlled isolated E2E & scanner suites (no host ports, no live Telegram/LLM secrets)
+..\WebHook_Manager\.venv\Scripts\python.exe scripts/verify_stack.py
+..\WebHook_Manager\.venv\Scripts\python.exe scripts/verify_telegram_ai.py --scanners
+..\WebHook_Manager\.venv\Scripts\python.exe scripts/verify_root_telegram_e2e.py
 ```
 
-The probe permits only loopback health endpoints or `/api/v1/auth/me`, uses no
-proxy or redirects, and caps duration and concurrency. Auth requests can append
-audit records. The results describe this local probe, not production capacity.
+---
 
-## Verification status
+## Repository Map
 
-### Published source checkpoints — 2026-10-31
+| Path | Layer | Contents | Entry Point |
+| :--- | :--- | :--- | :--- |
+| **`dashboard/`** | Operator Console | Next.js 16.5 BFF UI (Uptown Gothic 2004, Lenis, Framer Motion, canvas cursor trail, strict nonce CSP, 154 tests) | [`dashboard/README.md`](dashboard/README.md) |
+| **`specs/`** | Architecture Contracts | Integration contracts, Telegram ingress/AI/E2E gates, AI settings, observability, metrics, runtime & supply-chain hardening | [`specs/integration-contracts.md`](specs/integration-contracts.md) |
+| **`scripts/`** | Verification & Relay | Isolated smoke (`verify_stack.py`, `verify_telegram_ai.py`, `verify_root_telegram_e2e.py`), loopback load probe, observability relay | [`docs/isolated-smoke.md`](docs/isolated-smoke.md) |
+| **`tests/`** | Root Regression Suite | 222 static & contract tests guarding Compose wiring, port bindings, env defaults, hardening flags, metrics, and relay retry logic | [`docs/local-checks.md`](docs/local-checks.md) |
+| **`observability/`** | Metrics Contour | Prometheus scrape config (`nexus_net` only) and file-provisioned Grafana datasource & dashboard for `--profile observability-metrics` | [`specs/root-metrics-contour.md`](specs/root-metrics-contour.md) |
+| **`init-scripts/`** | Database Bootstrap | Initial multi-database PostgreSQL + pgvector setup and least-privilege role provisioning (`provision-service-db-roles.sh`) | [`init-scripts/`](init-scripts/) |
+| **`deploy/`** | Edge Config | Restricted nginx demo edge configuration for optional Telegram webhook origin testing | [`docs/telegram-demo.md`](docs/telegram-demo.md) |
+| **`docs/`** | Verification Receipts | Dated acceptance receipts, Stage 5 live adoption log, activation runbooks, and check guides | [`STATUS.md`](STATUS.md) |
 
-The dashboard includes tenant reads, bot registration, webhook preparation,
-knowledge indexing status and persisted tenant/bot AI model settings. See
-[the unified release](docs/unified-release-2026-10-27.md),
-[bot registration](docs/dashboard-bot-registration-2026-10-29.md) and
-[webhook preview](docs/dashboard-webhook-preview-2026-10-29.md).
-Later source hardening is recorded in
-[Stage E acceptance](docs/security-hardening-stage-e-2026-10-30.md),
-[runtime hardening](specs/runtime-hardening.md) and
-[supply chain hardening](specs/supply-chain-hardening.md).
-Source publication and isolated acceptance do not establish adoption by the
-existing local deployment. Fresh root tooling checks are documented in
-[local checks](docs/local-checks.md).
+---
 
-### Root Telegram E2E — 2026-11-13
-[Slice 1](specs/root-telegram-e2e.md) publishes a static regression gate in
-[tests/test_verify_root_telegram_wiring.py](tests/test_verify_root_telegram_wiring.py).
-It parses `docker-compose.yml` and `.env.example` and fails closed on platform
-flags that stop defaulting to false, bot-credential or provider-key leakage
-into the wrong process, pairwise hop-key drift, profile membership changes, or
-a published port that leaves loopback.
+## Technical FAQ
 
-Slice 2 adds [scripts/verify_root_telegram_e2e.py](scripts/verify_root_telegram_e2e.py):
-it renders the actual root Compose with synthetic variables, overlays the
-reviewed controlled fixture with those service environments, and runs the full
-issuer → bot → secret-token intake → generation → canonical send chain. Both
-modes passed on 2026-11-13, and the standalone `verify_stack.py` and
-`verify_telegram_ai.py --scanners` stayed green. No root `.env`, host port,
-real Telegram or provider call is used.
+<details>
+<summary><strong>Why are external Telegram and LLM flags disabled by default in root Compose?</strong></summary>
 
-### Root observability events profile — 2026-11-14
+By contract ([`specs/root-telegram-e2e.md`](specs/root-telegram-e2e.md)), `PLATFORM_BOTS_ENABLED`, `PLATFORM_TELEGRAM_ENABLED`, `TELEGRAM_AI_ENABLED`, and `TELEGRAM_REPLIES_ENABLED` must default to `false`, and the root static test gate (`tests/test_verify_root_telegram_wiring.py`) fails closed if any flag drifts. Live activation requires a public HTTPS webhook origin, explicit external provider/Telegram credentials, and the checklist in [`docs/root-telegram-e2e-activation.md`](docs/root-telegram-e2e-activation.md).
 
-The opt-in `observability-events` Compose profile defines ZooKeeper, Kafka,
-a dedicated EventPipe PostgreSQL, SeaweedFS, a one-shot migration job and the
-EventPipe ingest/transform/query services. It never starts on a plain
-`docker compose up`. The static wiring gate is
-[tests/test_verify_root_observability_wiring.py](tests/test_verify_root_observability_wiring.py).
-Runtime acceptance passed on 2026-11-16: migrations, tenant boundary, Kafka
-stop producing a `503`, sanitized DLQ and metrics without tenant labels. The
-evidence is `docs/root-observability-stage1-2026-11-16.md`. The `observability-logs`
-profile and the relay were accepted on 2026-11-18
-(`docs/root-observability-stage2-2026-11-18.md`), and the Stage 3 rows
-(idempotency, retry, retention, alert caps, quarantine, machine credentials)
-on 2026-12-01..02.
+</details>
 
-### Root metrics contour — 2026-12-03
+<details>
+<summary><strong>How is multi-tenant isolation enforced across services and PostgreSQL?</strong></summary>
 
-The opt-in `observability-metrics` profile adds Prometheus and Grafana. It
-scrapes only the three root services that expose metrics over `nexus_net`
-(AuthFortress, WebHook Manager, AgentHub); EventPipe and PipeWatch stay
-metrics-free in platform mode by design. Grafana is provisioned from files with
-one datasource and one dashboard. Both ports bind to loopback only. See
-[specs/root-metrics-contour.md](specs/root-metrics-contour.md) and the static
-gate [tests/test_verify_root_metrics_wiring.py](tests/test_verify_root_metrics_wiring.py).
+AuthFortress is the sole identity and membership authority. Downstream services validate caller tokens and tenant membership on every protected operation rather than trusting `tenant_id` from request payloads. At the database layer, Stage 5 live adoption provisioned isolated per-service PostgreSQL roles (`auth_app`, `webhook_app`, `agent_app`) and verified the full 3×3 matrix (`3 ALLOW / 6 DENY`) plus mandatory Redis `--requirepass` authentication.
 
-### Historical applied local release — 2026-10-13
+</details>
 
-The recorded local acceptance covers **989 distinct tests**: AuthFortress 196,
-WebHook Manager 391, AgentHub 275, EventPipe 57 and PipeWatch 70. Configured
-Ruff/Mypy checks, isolated migration roundtrips, tenant isolation, worker recovery,
-built-image checks and independent reviews passed before the approved release.
-These are dated results, not a fresh CI run or production-readiness claim.
+<details>
+<summary><strong>How does the Uptown Gothic 2004 dashboard maintain 0 CSP violations with animations and custom fonts?</strong></summary>
 
-The approved local update advanced WebHook to `8f3b1c6d2a90` and AgentHub to
-`003_tenant_resources`; AuthFortress remained at `004_tenants`. Previous data and
-metadata were preserved, legacy tenant assignments remain NULL, and the shared
-uploads volume received UID/GID 10001 while retaining file hashes and modes.
-The six selected application processes passed post-update checks. Telegram,
-provider and MCP traffic stayed closed. EventPipe/PipeWatch stayed standalone.
-This is a historical local receipt; the detailed operator report is retained
-locally as `docs/local-service-hardening-2026-10-12.md` and is not published.
+`dashboard/proxy.ts` emits a per-request cryptographic nonce and strict `style-src 'self' 'nonce-...'` without `'unsafe-inline'`. Fonts (`Cinzel`, `Cormorant Garamond`, `Plus Jakarta Sans`, `JetBrains Mono`) are self-hosted via `next/font/google`, initial SSR text/stage reveals use pure CSS `@keyframes` classes (emitting zero SSR `style="..."` attributes), interactive disclosures/modals use Framer Motion with `MotionConfig nonce={nonce}` and `AnimatePresence initial={false}`, and the custom cursor trail runs on a GPU `<canvas>` that automatically pauses on touch devices, idle tabs, and `prefers-reduced-motion: reduce`.
 
-For that recorded deployment, retain all four local overrides in exactly this order;
-the hardening override must be last. They are local operational files, absent
-from a fresh clone. Validate without printing resolved environment values:
+</details>
 
-```powershell
-$NexusComposeArgs = @(
-  'compose', '-f', 'docker-compose.yml',
-  '-f', '.venv/root-adoption.compose.yml',
-  '-f', '.venv/root-auth-update.compose.yml',
-  '-f', '.venv/root-delivery-recovery.compose.yml',
-  '-f', '.venv/root-local-hardening.compose.yml', '--profile', 'legacy-recovery'
-)
-docker @NexusComposeArgs config --quiet
-if ($LASTEXITCODE -ne 0) { throw 'Invalid pinned Compose configuration' }
-docker @NexusComposeArgs ps
-```
+<details>
+<summary><strong>How do EventPipe, PipeWatch, and Prometheus/Grafana run without bloating the base stack?</strong></summary>
 
-After approval of the selected restart, use the same arguments and explicit
-services. Revalidate configuration immediately before the restart:
+They are isolated behind opt-in Docker Compose profiles (`--profile observability-events`, `--profile observability-logs`, `--profile observability-metrics`). A plain `docker compose up` starts only PostgreSQL, Redis, AuthFortress, WebHook Manager, and AgentHub. EventPipe and PipeWatch also retain standalone Compose setups in their own repositories.
 
-```powershell
-docker @NexusComposeArgs config --quiet
-if ($LASTEXITCODE -ne 0) { throw 'Invalid pinned Compose configuration' }
-docker @NexusComposeArgs up -d --no-build --pull never --no-deps auth_service webhook_service webhook_worker webhook_delivery_recovery agent_service agent_worker
-```
+</details>
 
-Do not use the original Compose file alone or rebuild implicitly against this
-host's existing data. Application restart is separate from migration, upload
-ownership changes and live activation. Backups were restored on isolated copies;
-their Windows-user encryption does not establish cross-host recovery. Public
-TLS/VPS, real OAuth/provider quality, OS-image vulnerability scanning and
-production capacity remain unverified.
+<details>
+<summary><strong>What is verified right now versus still planned or blocked?</strong></summary>
 
-### Historical module checkpoint — 2026-10-09
+- **Verified:** All 7 base Docker containers healthy under Stage 5 hardening; 1,399 automated tests across root, dashboard, and all 5 sibling repos; operator reconciliation CLIs; AuthFortress email verification + explicit OAuth linking; Stages 1–3 observability acceptance; Uptown Gothic 2004 dashboard (`154` tests, `0` CSP violations).
+- **Paused / Planned:** Live Telegram/LLM activation on the root stack (paused at external secrets with platform flags `false`), public VPS deployment, HTTPS/TLS edge, off-host backup restore, and production load/capacity benchmarks. Full breakdown: [`STATUS.md`](STATUS.md).
 
-At this historical checkpoint, service suites totalled **823 tests** (AuthFortress 192,
-WebHook Manager 329, AgentHub 250, EventPipe 27, PipeWatch 25). Full configured
-Ruff checks and applicable CI Mypy scopes passed. Fresh independent reviews
-approved the scoped fixes after regression tests. The rebuilt local API/worker
-stack, controlled Telegram/AI/reply chain and restricted nginx edge passed.
+</details>
 
-See [commands, performance measurements and remaining boundaries](docs/module-verification-2026-10-09.md).
-The checkpoint covers modules as of that date; it does not establish public deployment,
-tenant-safe legacy RAG, observability integration or exactly-once legacy delivery.
-Post-push CI passed for all five services. EventPipe now uses its existing
-SeaweedFS test Compose; all 27 tests, zero-skip enforcement and three Docker
-builds passed in [run 37894123954](https://github.com/sayomiyori/EventPipe/actions/runs/37894123954).
-The rebuilt EventPipe standalone stack also passed its complete REST/gRPC-to-query
-smoke twice, including S3 signatures and real Kafka DLQ.
-The latest WebHook continuation serializes claims for one delivery in PostgreSQL
-and makes delivering replays a no-op; three new regressions and the complete
-WebHook suite passed. Interrupted claims require outcome reconciliation.
+---
 
-### Free AI providers
+<div align="center">
 
-The base Compose file defaults to Groq and forwards `GROQ_API_KEY` to AgentHub;
-the updated host's final override empties provider credentials.
-`LLM_PROVIDER` and `LLM_MODEL` configure the standalone API and worker together;
-the opt-in Telegram path retains its separate `TELEGRAM_AI_MODEL`. Groq API
-authentication/model availability and direct generation through Gemini
-`gemini-2.5-flash`, OpenRouter `liquid/lfm-2.5-2.6b:free` and Cloudflare Workers AI
-`@cf/meta/llama-3.2-3b-instruct` were checked on 2026-10-06. OpenRouter reported
-zero cost; the operator confirmed Gemini Free Tier and Workers Free.
+<sub>NexusCore · Maintained by <a href="https://github.com/sayomiyori">@sayomiyori</a> · <a href="STATUS.md">Verification Status</a> · <a href="llms.txt">llms.txt</a> · <a href="README.ru.md">Русская версия</a></sub>
 
-OpenRouter and Cloudflare have no AgentHub adapter yet. Their reserved root
-`.env` names are `OPENROUTER_TOKEN`, `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID`; Compose does not forward or activate them yet. Gemini's
-existing adapter uses `GEMINI_API_KEY` in standalone AgentHub.
-
-Stay on free accounts/models and keep paid fallback disabled.
-[OpenRouter Free](https://openrouter.ai/pricing) has a 50-request daily limit;
-[Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/)
-provides 10,000 Neurons/day. [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits)
-depend on project/model. Quota exhaustion must not trigger paid inference.
-Token-price estimates and actual billed cost are different measurements.
-
-The [approved AI/reply contract](specs/telegram-ai-reply.md) starts with Groq and
-durable scoped jobs. UI token onboarding is planned separately with tenant-scoped
-encryption and masked metadata. Direct probes do not prove Telegram -> AI -> reply.
-
-### Service and integration checks
-
-As of 2026-10-04, isolated service suites reported 256 passing tests: AuthFortress 128, WebHook Manager 67, AgentHub 15, EventPipe 26, and PipeWatch 20. These checks cover individual services and local dependencies; they do not certify the integrated platform. EventPipe still reports 13 Ruff findings.
-
-On 2026-10-05, AuthFortress tenant creation, membership permissions and access isolation were verified through 43 tenant tests and the root HTTP service. Its complete regression suite passed 171 tests; Ruff and Mypy passed. Fresh migration upgrade, downgrade/upgrade and schema checks passed in a separate empty test database. Local evidence: `docs/verification-tenants-2026-10-05.md`.
-
-On 2026-10-06, opt-in Telegram provisioning, authenticated intake and durable
-publication were verified in WebHook Manager: 238 tests passed, coverage 84.03%,
-Ruff/strict Mypy passed, and the migration roundtrip passed in a separate empty
-test database. Controlled Docker acceptance used real AuthFortress JWT/owner
-authorization, synthetic Telegram setup, Redis/Celery and a durable admission
-receiver. It covered admission during broker outage, scanner recovery and a lost
-receipt replay with one remote job. See [the intake contract](specs/telegram-ingress.md).
-
-The API requires `PLATFORM_TELEGRAM_ENABLED`, a public HTTPS
-`TELEGRAM_WEBHOOK_ORIGIN` and independent service keys. The optional
-`telegram-ingress` Compose profile starts the recovery scanner; workers/scanner
-do not receive the bot credential encryption key. Defaults remain disabled.
-AgentHub's matching signed admission endpoint was verified on 2026-10-06:
-79 tests passed; controlled built-image HTTP checks covered signature rejection,
-202/200/409 receipts, durable PostgreSQL storage and UUID-only Redis notifications.
-The bot-context HTTP boundary used synthetic data. Durable AI processing, signed
-answers and Telegram sending are now implemented in the sibling services;
-controlled acceptance does not prove live delivery. The `telegram-ai` profile
-adds dedicated generation/reply/send workers and independent recovery scanners.
-All platform flags remain disabled by default.
-
-Enable `PLATFORM_BOTS_ENABLED`, `PLATFORM_TELEGRAM_ENABLED`,
-`TELEGRAM_AI_ENABLED` and `TELEGRAM_REPLIES_ENABLED` only with a public HTTPS
-webhook origin, bot credential encryption key, Groq credentials/model and
-independent issuer/context/ingress/reply keys. AgentHub receives no Telegram
-credential encryption key. Platform workers consume dedicated `telegram_ai`,
-`telegram_replies` and `telegram_send` queues; legacy workers keep their queues.
-
-AgentHub requires resource Alembic head before standalone or enabled startup. For a fresh empty
-AgentHub database, run `docker compose run --rm --no-deps --entrypoint python agent_service -m alembic upgrade head`
-after the database exists. An existing legacy database first
-requires comparison against the explicit legacy baseline and an approved baseline
-procedure; do not blindly stamp or upgrade it. Root Compose does not assign a
-baseline revision to existing data. WebHook Manager applies forward migrations
-before API startup.
-
-For a separately provisioned fresh stack, validate with
-`docker compose --profile telegram-ai config --quiet`. Enabling live features on
-the updated host requires a separately reviewed configuration and activation;
-the pinned restart above keeps them disabled. Controlled tests alone do not
-authorize live publication.
-
-For isolated controlled acceptance, use WebHook Manager's existing virtualenv
-and locally cached images. No external test database or host ports are needed:
-
-```powershell
-../WebHook_Manager/.venv/Scripts/python.exe scripts/verify_telegram_ai.py
-../WebHook_Manager/.venv/Scripts/python.exe scripts/verify_telegram_ai.py --scanners
-```
-
-Both commands own fresh internal Compose fixtures, use actual issuer/tenant/bot
-APIs, PostgreSQL and Celery, and intercept only synthetic Telegram/Groq effects.
-The AI fixture stops before the separate standalone acceptance starts. Scanner
-mode exercises the five real permanent recovery loops, owned PostgreSQL/broker
-outages, lost queue notifications and bounded automatic process restart.
-No real credentials, Telegram setup, provider inference or existing root data
-are used. See [isolated smoke and scanner acceptance](docs/isolated-smoke.md) for
-commands, ownership guards, receipt fields and verification limits.
-
-On 2026-10-07, this full controlled chain and the reused standalone stack smoke
-passed, including document upload/embedding storage and legacy webhook delivery.
-AgentHub's complete regression passed 177 tests; WebHook Manager passed 311 tests
-with 84.90% coverage. Both migration heads were verified in fresh databases;
-the new WebHook migration roundtrip passed in a separately approved empty test
-database. Fresh read-only adversarial/security review approved the integration.
-At that checkpoint, existing root data had not been migrated for live AI delivery.
-
-On 2026-10-08, a separately approved live run used real Telegram intake, native
-workers/scanners and Groq `openai/gpt-oss-20b`. Exactly one scoped job, usage
-record, published reply and successful Telegram delivery were confirmed.
-Generation, publication and sending each took one attempt. The public intake
-closed after admission; Telegram
-reported no pending updates. Independent read-only review confirmed the result.
-This verifies one guarded demo flow, not production readiness or billed cost.
-
-On 2026-10-08, the existing local root databases were adopted under a separately
-approved procedure: AgentHub is at `002_telegram_ai` and WebHook Manager at
-`3cc3bb772105`. Fresh encrypted backups were restored and migrated on isolated
-copies before root writes. Legacy data, sequence state, ownership and privileges
-were preserved. The four AgentHub/WebHook application processes now use the
-verified images; API health and legacy worker pongs passed. AI/intake/reply flags
-remained disabled; no root live AI flow was enabled. Those revisions and image
-pins were subsequently replaced by the approved 2026-10-13 release above; use its
-complete override order for the updated host.
-
-On 2026-10-11, the separately approved
-[legacy delivery recovery rollout](docs/legacy-recovery-rollout-2026-10-11.md)
-advanced WebHook to `6e2f8a1c9b04`, replaced only its API/worker and started the
-opt-in `webhook_delivery_recovery` scanner. Fresh encrypted backup/restore and
-forward migration rehearsals passed; all old rows/schema/sequences/owners/ACLs
-were preserved. The worker responds to ping, the scanner is idle with an empty
-queue, API health/refusal checks pass and other root containers are unchanged.
-Inspect legacy pending destinations before future scanner activation, even when
-platform live flags are off.
-
-The 2026-10-13 service acceptance supersedes the earlier isolation and legacy
-egress gaps. Root event/log integration is now accepted (see the observability records above); public deployment remains planned.
-NexusCore is a development demo workspace.
-
-The standalone stack smoke uses a new internal fixture with owned test storage,
-cached images, no host ports and an inspected numeric callback IP:
-
-```powershell
-../WebHook_Manager/.venv/Scripts/python.exe scripts/verify_stack.py
-../WebHook_Manager/.venv/Scripts/python.exe scripts/verify_stack.py --scanners
-```
-
-It checks health, auth/JWT denials, upload/worker/storage, signed callbacks,
-unsafe egress and sequential/concurrent admission. API-key/source provisioning
-uses the fixture's existing repository layer because public onboarding remains
-incomplete. Scanner mode additionally tests the real legacy delivery recovery
-loop. All exits stop owned containers and retain credential-free receipts and
-volumes. See [the isolated workflow](docs/isolated-smoke.md); existing root data,
-WSL settings and live Telegram/LLM are outside these commands.
-
-The root smoke exercises the *standalone* route. Its three boundary checks are
-intentional and retained: API-key-only auth, HMAC-only signed ingress, and
-`/api/v1/query` requiring `question` with no Telegram return path. The root
-Telegram flow closes the gaps through the opt-in platform route instead:
-AuthFortress bearer authorization, per-bot secret-token intake, signed
-admission, scoped generation, signed answer admission and WebHook send. See
-[the E2E contract](specs/root-telegram-e2e.md) and the
-[activation runbook](docs/root-telegram-e2e-activation.md). Activation remains
-separately approved work.
-
-## Next work
-
-The optional [Telegram demo edge](docs/telegram-demo.md) provides a restricted
-Cloudflare origin for one registered bot. It includes an isolated nginx acceptance
-check and explicit preparation/cleanup instructions. It does not install a
-webhook or enable the root AI flow.
-
-1. Keep live features disabled until the
-   [activation runbook](docs/root-telegram-e2e-activation.md) gate is satisfied
-   and a separately approved activation is recorded.
-2. Verify public deployment, portable/off-host recovery and capacity when the
-   required infrastructure and access are available.
-3. The root metrics contour (Prometheus + Grafana) is implemented as a separate
-   opt-in profile: [specs/root-metrics-contour.md](specs/root-metrics-contour.md).
-
-The first platform read increment is implemented in AgentHub:
-[tenant-authorized AI job metadata and usage](specs/platform-ai-read.md).
-It uses fresh AuthFortress and bot-context checks and excludes private message
-content. `PLATFORM_READ_ENABLED` stays false by default. Tenant document/RAG,
-conversation, usage and cache isolation are implemented and covered by the
-2026-10-13 service acceptance. Persisted tenant/bot model selection is covered
-by the later [AI settings contract](specs/tenant-ai-settings.md); live provider
-activation remains separately authorized work.
+</div>

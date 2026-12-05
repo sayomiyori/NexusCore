@@ -1,0 +1,50 @@
+# NexusCore
+
+> Multi-tenant Telegram bot and AI orchestration platform uniting five independent microservice repositories (AuthFortress, WebHook Manager, AgentHub, EventPipe, PipeWatch) and a security-hardened Next.js 16.5 dashboard behind a digest-pinned, loopback-bound Docker Compose root workspace.
+
+Repository: https://github.com/sayomiyori/NexusCore
+Status Snapshot: https://github.com/sayomiyori/NexusCore/blob/main/STATUS.md
+
+## Sibling Microservice Repositories
+
+- AuthFortress (identity, JWT, RBAC, TOTP 2FA, OAuth linking, email verification, tenants): https://github.com/sayomiyori/AuthFortress
+- WebHook Manager (Telegram intake, HMAC/secret-token auth, Celery queues, delivery reconciliation): https://github.com/sayomiyori/WebHook_Manager
+- AgentHub (LLM routing, pgvector RAG, semantic cache, usage/cost tracking, document reconciliation): https://github.com/sayomiyori/AgentHub
+- EventPipe (opt-in event ingestion, Kafka processing, PostgreSQL + SeaweedFS storage, query API): https://github.com/sayomiyori/EventPipe
+- PipeWatch (opt-in log ingestion, ClickHouse TTL queries, alert budgets, poison-batch quarantine): https://github.com/sayomiyori/PipeWatch
+
+## Verified Baseline (2026-12-05)
+
+- **1,399 verified automated tests across the workspace**: 222 NexusCore root tests, 154 NexusCore Dashboard tests, 299 AuthFortress live PG16/Redis7 tests, 412 WebHook Manager live PG16/Redis7 tests, 188 AgentHub local tests (431 PG-backed on PR #2), 57 EventPipe CI tests, 67 PipeWatch real ClickHouse/Redis tests.
+- **7/7 live base Docker containers healthy**: `nexus-postgres` (`127.0.0.1:25432`), `nexus-redis` (`127.0.0.1:26379`, `--requirepass`), `nexus-auth` (`127.0.0.1:28080`, head `006_email_verification`), `nexus-webhook-api` (`127.0.0.1:8001`, head `d9a4e7f2b108`), `nexus-webhook-worker`, `nexus-agent-api` (`127.0.0.1:8014`, head `004_merge_ai_resources`), `nexus-agent-worker`.
+- **Hardening**: `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges: true`, per-service least-privilege PostgreSQL roles (`3 ALLOW / 6 DENY` verified), Redis AUTH, loopback-only host bindings, and all external platform/Telegram/LLM flags defaulting to `false`.
+- **Dashboard (`dashboard/`)**: Next.js 16.5.0, Uptown Gothic 2004 design, Lenis smooth scroll, Framer Motion transitions, canvas cursor trail, strict client+server validation, and nonce CSP (`style-src 'self' 'nonce-...'`, 0 CSP violations verified in live browser, 0 `npm audit` vulnerabilities).
+
+## Key Contracts & Specs
+
+- [Integration Contracts](specs/integration-contracts.md)
+- [Telegram Ingress Contract](specs/telegram-ingress.md)
+- [Telegram AI & Reply Contract](specs/telegram-ai-reply.md)
+- [Root Telegram E2E Gate](specs/root-telegram-e2e.md)
+- [Tenant AI Settings Contract](specs/tenant-ai-settings.md)
+- [Platform AI Read Contract](specs/platform-ai-read.md)
+- [Runtime Hardening Spec](specs/runtime-hardening.md)
+- [Supply Chain Hardening Spec](specs/supply-chain-hardening.md)
+- [Root Observability Integration](specs/root-observability-integration.md)
+- [Root Metrics Contour](specs/root-metrics-contour.md)
+- [Auth Session Hardening](specs/auth-session-hardening.md)
+- [Legacy Delivery Recovery](specs/legacy-delivery-recovery.md)
+
+## Verification Receipts & Runbooks
+
+- [Status Snapshot](STATUS.md)
+- [Stage 5 Live Hardening Adoption Receipt (2026-12-05)](docs/live-adoption-stage5-2026-12-05.md)
+- [Root Telegram E2E Activation Runbook](docs/root-telegram-e2e-activation.md)
+- [Isolated Smoke & Scanner Acceptance](docs/isolated-smoke.md)
+- [Local Tooling Checks](docs/local-checks.md)
+- [Observability Stage 1 Acceptance](docs/root-observability-stage1-2026-11-16.md)
+- [Observability Stage 2 Acceptance](docs/root-observability-stage2-2026-11-18.md)
+- [Observability Idempotency Acceptance](docs/observability-idempotency-acceptance-2026-12-01.md)
+- [Observability Relay Retry Acceptance](docs/root-observability-stage3-relay-retry-2026-12-01.md)
+- [Retention S3 Acceptance](docs/retention-s3-acceptance-2026-12-02.md)
+- [Machine Credentials Acceptance](docs/machine-credentials-acceptance-2026-12-02.md)
