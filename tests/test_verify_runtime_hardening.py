@@ -38,6 +38,10 @@ OBSERVABILITY_LOGS = {
     "pipewatch_redis",
     "pipewatch",
 }
+OBSERVABILITY_METRICS = {
+    "prometheus",
+    "grafana",
+}
 SERVICES = {
     "postgres",
     "redis",
@@ -45,6 +49,7 @@ SERVICES = {
     *WORKERS,
     *OBSERVABILITY_EVENTS,
     *OBSERVABILITY_LOGS,
+    *OBSERVABILITY_METRICS,
 }
 SERVICE_HEADER = re.compile(r"^  ([a-z0-9][a-z0-9_.-]*):$", re.MULTILINE)
 PINNED_IMAGE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")

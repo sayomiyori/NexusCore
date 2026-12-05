@@ -1,0 +1,18 @@
+# Opt-in root metrics contour. Scrapes only the services that already expose
+# Prometheus metrics over the internal Compose network. EventPipe and PipeWatch
+# are deliberately absent: their root profiles keep metrics disabled and they
+# reject /metrics in platform mode.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: authfortress
+    static_configs:
+      - targets: ["auth_service:8000"]
+  - job_name: webhook_manager
+    static_configs:
+      - targets: ["webhook_service:8000"]
+  - job_name: agenthub
+    static_configs:
+      - targets: ["agent_service:8000"]

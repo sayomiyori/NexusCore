@@ -12,7 +12,7 @@ NexusCore is the integration workspace for independent services behind a Telegra
 | EventPipe | Event ingestion, Kafka processing, storage, and query API | [EventPipe](https://github.com/sayomiyori/EventPipe) |
 | PipeWatch | Log ingestion, ClickHouse queries, live tail, and alerts | [PipeWatch](https://github.com/sayomiyori/PipeWatch) |
 
-The root Compose file builds AuthFortress, WebHook Manager, and AgentHub alongside PostgreSQL and Redis. EventPipe and PipeWatch have separate Compose setups in their repositories.
+The root Compose file builds AuthFortress, WebHook Manager, and AgentHub alongside PostgreSQL and Redis. EventPipe and PipeWatch also run from this file, but only through the opt-in `observability-events` and `observability-logs` profiles; their repositories keep their own standalone Compose setups.
 
 ## Request flow
 
@@ -24,7 +24,7 @@ Telegram → WebHook Manager → Celery / Redis → AgentHub → Telegram
            AuthFortress identity
 ```
 
-EventPipe and PipeWatch provide separate event and log pipelines. The opt-in Telegram → Groq → Telegram path was verified in an isolated live demo on 2026-10-08. Tenant authorization is implemented in opt-in service modes; connecting the event/log services to the root remains planned. The recorded 2026-10-13 local root release kept platform modes and live traffic disabled.
+EventPipe and PipeWatch provide separate event and log pipelines. The opt-in Telegram → Groq → Telegram path was verified in an isolated live demo on 2026-10-08. Tenant authorization is implemented in opt-in service modes; the event and log pipelines now run as opt-in Compose profiles in this repository and were accepted in three stages (2026-11-16, 2026-11-18, 2026-12-02; see the observability acceptance records below). The recorded 2026-10-13 local root release kept platform modes and live traffic disabled.
 
 ## Local development
 
@@ -71,7 +71,7 @@ first created. AgentHub API and worker share an uploads volume. Existing uploads
 must grant UID/GID 10001 access before running the new images; ownership changes
 require a separate inventory and approval.
 
-For service-specific setup and tests, use the README in each service repository. EventPipe and PipeWatch are not started by the root Compose file.
+For service-specific setup and tests, use the README in each service repository. EventPipe and PipeWatch never start on a plain `docker compose up`; enable the `observability-events` or `observability-logs` profile explicitly.
 
 For a bounded loopback GET probe, use an environment with the existing `httpx`
 dependency, for example the WebHook Manager virtualenv:
@@ -125,10 +125,23 @@ a dedicated EventPipe PostgreSQL, SeaweedFS, a one-shot migration job and the
 EventPipe ingest/transform/query services. It never starts on a plain
 `docker compose up`. The static wiring gate is
 [tests/test_verify_root_observability_wiring.py](tests/test_verify_root_observability_wiring.py).
-Runtime acceptance is **Blocked** until the sibling EventPipe revision that
-carries the tenant-boundary migrations (currently the pushed
-`wip/home-2026-11-14` branch) is reviewed and adopted; Stage 1 evidence will be
-recorded then.
+Runtime acceptance passed on 2026-11-16: migrations, tenant boundary, Kafka
+stop producing a `503`, sanitized DLQ and metrics without tenant labels. The
+evidence is `docs/root-observability-stage1-2026-11-16.md`. The `observability-logs`
+profile and the relay were accepted on 2026-11-18
+(`docs/root-observability-stage2-2026-11-18.md`), and the Stage 3 rows
+(idempotency, retry, retention, alert caps, quarantine, machine credentials)
+on 2026-12-01..02.
+
+### Root metrics contour — 2026-12-03
+
+The opt-in `observability-metrics` profile adds Prometheus and Grafana. It
+scrapes only the three root services that expose metrics over `nexus_net`
+(AuthFortress, WebHook Manager, AgentHub); EventPipe and PipeWatch stay
+metrics-free in platform mode by design. Grafana is provisioned from files with
+one datasource and one dashboard. Both ports bind to loopback only. See
+[specs/root-metrics-contour.md](specs/root-metrics-contour.md) and the static
+gate [tests/test_verify_root_metrics_wiring.py](tests/test_verify_root_metrics_wiring.py).
 
 ### Historical applied local release — 2026-10-13
 
@@ -329,7 +342,7 @@ Inspect legacy pending destinations before future scanner activation, even when
 platform live flags are off.
 
 The 2026-10-13 service acceptance supersedes the earlier isolation and legacy
-egress gaps. Root event/log integration and public deployment remain planned.
+egress gaps. Root event/log integration is now accepted (see the observability records above); public deployment remains planned.
 NexusCore is a development demo workspace.
 
 The standalone stack smoke uses a new internal fixture with owned test storage,
@@ -370,8 +383,8 @@ webhook or enable the root AI flow.
    and a separately approved activation is recorded.
 2. Verify public deployment, portable/off-host recovery and capacity when the
    required infrastructure and access are available.
-3. Connect the event/log pipelines only as separately requested
-   roadmap work.
+3. The root metrics contour (Prometheus + Grafana) is implemented as a separate
+   opt-in profile: [specs/root-metrics-contour.md](specs/root-metrics-contour.md).
 
 The first platform read increment is implemented in AgentHub:
 [tenant-authorized AI job metadata and usage](specs/platform-ai-read.md).

@@ -22,6 +22,8 @@ volumes:
   nexus_kafka_data:
   nexus_pipewatch_clickhouse_data:
   nexus_pipewatch_redis_data:
+  nexus_prometheus_data:
+  nexus_grafana_data:
 
 # EventPipe database password is mounted as a Compose secret; the application
 # services receive a ready DATABASE_URL from the operator environment instead of
@@ -783,3 +785,53 @@ services:
       interval: 5s
       timeout: 4s
       retries: 30
+
+  # --- observability-metrics profile (opt-in) ----------------------------
+  # Scrapes the three root services that already expose Prometheus metrics
+  # over nexus_net. EventPipe and PipeWatch stay out: their root profiles keep
+  # metrics disabled and reject /metrics in platform mode.
+  prometheus:
+    profiles: [observability-metrics]
+    image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
+    restart: unless-stopped
+    logging: *default_logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - nexus_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:29090:9090"
+    networks: [nexus_net]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  grafana:
+    profiles: [observability-metrics]
+    image: grafana/grafana:11.3.0@sha256:a0f881232a6fb71a0554a47d0fe2203b6888fe77f4cefb7ea62bed7eb54e13c3
+    restart: unless-stopped
+    logging: *default_logging
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - nexus_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:23000:3000"
+    networks: [nexus_net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s

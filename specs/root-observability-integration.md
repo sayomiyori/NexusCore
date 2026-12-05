@@ -987,8 +987,9 @@ documented failure, not a false pass.
 - No changes to AuthFortress, WebHook Manager or AgentHub code, schemas or data.
   No producer is embedded into them.
 - No reuse of root PostgreSQL or root Redis. No migration of existing root data.
-- No Prometheus, Grafana, Alertmanager or dashboard changes in the root. The
-  sibling monitoring stacks stay standalone.
+- No Prometheus, Grafana, Alertmanager or dashboard changes inside this
+  integration. The metrics contour is a separate opt-in profile described in
+  `root-metrics-contour.md`; the sibling monitoring stacks stay standalone.
 - No Telegram notifications, no real Telegram, LLM or provider calls.
 - No exactly-once guarantee. The supported guarantee is at-least-once with
   relay-side no-resend and read-time deduplication.
